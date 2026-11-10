@@ -1,0 +1,139 @@
+package com.catalog.staff;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.catalog.catalog.Category;
+import com.catalog.catalog.CategoryRepository;
+import com.catalog.catalog.ProductRepository;
+import com.catalog.common.SecurityHelper;
+import com.catalog.common.Slugify;
+import com.catalog.common.error.ErrorCode;
+import com.catalog.common.error.Errors;
+
+@Service
+public class StaffCategoryService {
+
+    private final CategoryRepository categories;
+    private final ProductRepository products;
+
+    public StaffCategoryService(CategoryRepository categories, ProductRepository products) {
+        this.categories = categories;
+        this.products = products;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, Object> list() {
+        SecurityHelper.requireEmployeePlus();
+        List<Category> all = categories.findAllByOrderByLevelAscNameAsc();
+        return Map.of("items", buildTree(all, null));
+    }
+
+    @Transactional
+    public Map<String, Object> create(StaffCategoryDto.CreateRequest request) {
+        SecurityHelper.requireManagerPlus();
+        if (request.name() == null || request.name().isBlank() || request.name().length() > 80) {
+            throw Errors.validation("Invalid name.");
+        }
+        String description = request.description() == null ? "" : request.description();
+        if (description.length() > 32) {
+            throw Errors.validation("Invalid description.");
+        }
+        Category parent = null;
+        short level = 1;
+        if (request.parentId() != null) {
+            parent = categories.findById(request.parentId()).orElseThrow(Errors::notFound);
+            if (parent.getLevel() >= 3) {
+                throw Errors.validation("Cannot nest under level 3.");
+            }
+            level = (short) (parent.getLevel() + 1);
+        }
+        if (categories.findSiblingByName(request.parentId(), request.name()).isPresent()) {
+            throw Errors.conflict(ErrorCode.EMAIL_TAKEN, "Name in use.");
+        }
+        Category category = new Category();
+        category.setParent(parent);
+        category.setLevel(level);
+        category.setName(request.name().trim());
+        category.setSlug(uniqueSlug(request.name().trim(), null));
+        category.setDescription(description);
+        return categoryJson(categories.save(category));
+    }
+
+    @Transactional
+    public Map<String, Object> patch(UUID categoryId, StaffCategoryDto.PatchRequest request) {
+        SecurityHelper.requireManagerPlus();
+        Category category = categories.findById(categoryId).orElseThrow(Errors::notFound);
+        if (request.version() != category.getVersion()) {
+            throw Errors.conflict(ErrorCode.VERSION_CONFLICT, "Stale version.");
+        }
+        UUID parentId = category.getParent() == null ? null : category.getParent().getId();
+        if (categories.findSiblingByName(parentId, request.name()).filter(c -> !c.getId().equals(categoryId)).isPresent()) {
+            throw Errors.conflict(ErrorCode.EMAIL_TAKEN, "Name in use.");
+        }
+        String description = request.description() == null ? "" : request.description();
+        if (description.length() > 32) {
+            throw Errors.validation("Invalid description.");
+        }
+        category.setName(request.name().trim());
+        category.setDescription(description);
+        return categoryJson(category);
+    }
+
+    @Transactional
+    public void delete(UUID categoryId) {
+        SecurityHelper.requireManagerPlus();
+        Category category = categories.findById(categoryId).orElseThrow(Errors::notFound);
+        if (categories.existsByParentId(categoryId) || products.existsByCategoryId(categoryId)) {
+            throw Errors.conflict(ErrorCode.VAT_IN_USE, "Category in use.");
+        }
+        categories.delete(category);
+    }
+
+    private List<Map<String, Object>> buildTree(List<Category> all, UUID parentId) {
+        return all.stream()
+                .filter(c -> parentId == null
+                        ? c.getParent() == null
+                        : c.getParent() != null && parentId.equals(c.getParent().getId()))
+                .map(c -> {
+                    Map<String, Object> map = new HashMap<>();
+                    map.put("id", c.getId());
+                    map.put("name", c.getName());
+                    map.put("slug", c.getSlug());
+                    map.put("description", c.getDescription());
+                    map.put("level", c.getLevel());
+                    map.put("parentId", c.getParent() == null ? null : c.getParent().getId());
+                    map.put("version", c.getVersion());
+                    map.put("children", buildTree(all, c.getId()));
+                    return map;
+                })
+                .toList();
+    }
+
+    private Map<String, Object> categoryJson(Category category) {
+        Map<String, Object> map = new HashMap<>();
+        map.put("id", category.getId());
+        map.put("parentId", category.getParent() == null ? null : category.getParent().getId());
+        map.put("name", category.getName());
+        map.put("slug", category.getSlug());
+        map.put("description", category.getDescription());
+        map.put("level", category.getLevel());
+        map.put("version", category.getVersion());
+        return map;
+    }
+
+    private String uniqueSlug(String name, UUID ignoreId) {
+        String base = Slugify.fromName(name);
+        String slug = base;
+        int i = 2;
+        while (categories.findBySlug(slug).filter(c -> ignoreId == null || !c.getId().equals(ignoreId)).isPresent()) {
+            slug = base + "-" + i++;
+        }
+        return slug;
+    }
+}

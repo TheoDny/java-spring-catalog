@@ -21,6 +21,9 @@ import com.catalog.catalog.ProductRepository;
 import com.catalog.common.api.PageResponse;
 import com.catalog.common.api.Pagination;
 import com.catalog.common.error.Errors;
+import com.catalog.homepage.HomepageCarouselRepository;
+import com.catalog.homepage.HomepageSelectionRepository;
+import com.catalog.homepage.HomepageSettingsRepository;
 import com.catalog.storage.ImageStorageService;
 
 import jakarta.persistence.criteria.Predicate;
@@ -34,27 +37,47 @@ public class StorefrontService {
     private final ProductRepository products;
     private final ProductImageRepository productImages;
     private final ImageStorageService images;
+    private final HomepageSettingsRepository homepageSettings;
+    private final HomepageCarouselRepository homepageCarousel;
+    private final HomepageSelectionRepository homepageSelections;
 
     public StorefrontService(
             CategoryRepository categories,
             ProductRepository products,
             ProductImageRepository productImages,
-            ImageStorageService images) {
+            ImageStorageService images,
+            HomepageSettingsRepository homepageSettings,
+            HomepageCarouselRepository homepageCarousel,
+            HomepageSelectionRepository homepageSelections) {
         this.categories = categories;
         this.products = products;
         this.productImages = productImages;
         this.images = images;
+        this.homepageSettings = homepageSettings;
+        this.homepageCarousel = homepageCarousel;
+        this.homepageSelections = homepageSelections;
     }
 
     @Transactional(readOnly = true)
     public Map<String, Object> home() {
         Map<String, Object> map = new HashMap<>();
-        map.put("carousel", List.of());
+        map.put("carousel", homepageCarousel.findAllByOrderBySortOrderAsc().stream()
+                .map(item -> Map.of(
+                        "id", item.getId(),
+                        "imageUrl", images.publicUrl(item.getMedia()),
+                        "href", item.getHref()))
+                .toList());
         map.put("topLevelCategories", categories.findAllByOrderByLevelAscNameAsc().stream()
                 .filter(c -> c.getLevel() == 1)
                 .map(this::categoryBrief)
                 .toList());
-        map.put("selections", Map.of("description", "", "products", List.of()));
+        String description = homepageSettings.findById(true).map(s -> s.getSelectionsDescription()).orElse("");
+        List<Map<String, Object>> selectionProducts = homepageSelections.findAllByOrderBySortOrderAsc().stream()
+                .map(item -> item.getProduct())
+                .filter(Product::isPublished)
+                .map(this::summary)
+                .toList();
+        map.put("selections", Map.of("description", description, "products", selectionProducts));
         return map;
     }
 

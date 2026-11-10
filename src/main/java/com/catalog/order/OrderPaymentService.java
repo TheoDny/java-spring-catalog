@@ -1,0 +1,91 @@
+package com.catalog.order;
+
+import java.time.Instant;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.catalog.common.ReferenceSequences;
+import com.catalog.common.error.ErrorCode;
+import com.catalog.common.error.Errors;
+import com.catalog.config.AppProperties;
+import com.catalog.identity.TokenHasher;
+import com.catalog.mail.EmailKind;
+import com.catalog.mail.MailService;
+
+@Service
+public class OrderPaymentService {
+
+    private final SaleOrderRepository orders;
+    private final DeliveryRepository deliveries;
+    private final OrderWriter orderWriter;
+    private final OrderCancellationService cancellation;
+    private final TokenHasher tokenHasher;
+    private final MailService mail;
+    private final AppProperties properties;
+    private final ReferenceSequences references;
+
+    public OrderPaymentService(
+            SaleOrderRepository orders,
+            DeliveryRepository deliveries,
+            OrderWriter orderWriter,
+            OrderCancellationService cancellation,
+            TokenHasher tokenHasher,
+            MailService mail,
+            AppProperties properties,
+            ReferenceSequences references) {
+        this.orders = orders;
+        this.deliveries = deliveries;
+        this.orderWriter = orderWriter;
+        this.cancellation = cancellation;
+        this.tokenHasher = tokenHasher;
+        this.mail = mail;
+        this.properties = properties;
+        this.references = references;
+    }
+
+    @Transactional
+    public SaleOrder pay(SaleOrder order) {
+        if (order.getStatus() != SaleOrderStatus.PREORDER) {
+            throw Errors.conflict(ErrorCode.CANCEL_NOT_ALLOWED, "Order is not a preorder.");
+        }
+        if (order.getExpiresAt() != null && order.getExpiresAt().isBefore(Instant.now())) {
+            cancellation.hardDeletePreorder(order);
+            throw Errors.of(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.EXPIRED, "Preorder expired.");
+        }
+        for (SaleOrderLine line : order.getLines()) {
+            if (!line.getProduct().isPublished()) {
+                throw Errors.of(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.PRODUCT_HIDDEN, "Product unavailable.");
+            }
+        }
+        order.setStatus(SaleOrderStatus.PLACED);
+        order.setExpiresAt(null);
+        String accessSecret = tokenHasher.newSecret();
+        order.setOrderAccessTokenHash(tokenHasher.hash(accessSecret));
+        order.setUnpaidTokenHash(null);
+
+        Delivery delivery = new Delivery();
+        delivery.setSaleOrder(order);
+        delivery.setReference(references.nextDeliveryReference());
+        delivery.setStatus("PENDING");
+        delivery.setAddressFullName(order.getAddressFullName());
+        delivery.setAddressLine1(order.getAddressLine1());
+        delivery.setAddressLine2(order.getAddressLine2());
+        delivery.setAddressCity(order.getAddressCity());
+        delivery.setAddressPostalCode(order.getAddressPostalCode());
+        delivery.setAddressCountry(order.getAddressCountry());
+        deliveries.save(delivery);
+        orderWriter.recordEvent(order, SaleOrderStatus.PLACED.name(), null);
+        orders.save(order);
+
+        String accessUrl = properties.publicBaseUrl() + "/orders/access/" + accessSecret;
+        mail.sendQuietly(
+                order.getShopperEmail(),
+                EmailKind.ORDER_PLACED,
+                "Order placed " + order.getReference(),
+                "Your order was placed. Track it at " + accessUrl,
+                order.getReference());
+        return order;
+    }
+}

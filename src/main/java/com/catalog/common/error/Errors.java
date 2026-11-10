@@ -36,4 +36,8 @@ public final class Errors {
     public static ApiException conflict(ErrorCode code, String message) {
         return of(HttpStatus.CONFLICT, code, message);
     }
+
+    public static ApiException conflict(ErrorCode code, String message, java.util.Map<String, Object> details) {
+        return of(HttpStatus.CONFLICT, code, message, details);
+    }
 }
