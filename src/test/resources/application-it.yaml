@@ -1,0 +1,25 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+app:
+  public-base-url: http://localhost:5173
+  cors:
+    allowed-origins: http://localhost:5173
+  email:
+    enabled: false
+  session:
+    cookie-name: catalog_session
+    cookie-secure: false
+  s3:
+    endpoint: http://localhost:3900
+    region: garage
+    path-style: true
+    access-key: test
+    secret-access-key: test
+    bucket-public: catalog-public
+    bucket-private: catalog-private
+    public-base-url: http://localhost:3902

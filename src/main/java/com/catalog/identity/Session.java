@@ -3,6 +3,9 @@ package com.catalog.identity;
 import java.time.Instant;
 import java.util.UUID;
 
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import com.catalog.common.Ids;
 
 import jakarta.persistence.Column;
@@ -43,7 +46,8 @@ public class Session {
     @Column(name = "user_agent_label", nullable = false)
     private String userAgentLabel;
 
-    @Column(name = "ip_address", nullable = false, columnDefinition = "inet")
+    @JdbcTypeCode(SqlTypes.INET)
+    @Column(name = "ip_address", nullable = false)
     private String ipAddress;
 
     @Column(name = "accept_language")
