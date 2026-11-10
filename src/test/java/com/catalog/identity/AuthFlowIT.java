@@ -100,6 +100,38 @@ class AuthFlowIT extends AbstractPostgresIT {
                 .andExpect(jsonPath("$.name").value("Test 10%"));
     }
 
+    @Test
+    void staffCannotCreatePreorder() throws Exception {
+        Cookie session = sessionCookie(mockMvc.perform(post("/api/v1/auth/login")
+                        .header(CSRF, "1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@example.com\",\"password\":\"AdminPassword1!\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getHeader("Set-Cookie"));
+
+        mockMvc.perform(post("/api/v1/checkout/preorders")
+                        .header(CSRF, "1")
+                        .cookie(session)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "email": "guest@example.com",
+                                  "lines": [],
+                                  "address": {
+                                    "fullName": "Ada",
+                                    "line1": "1 rue test",
+                                    "line2": null,
+                                    "city": "Paris",
+                                    "postalCode": "75001",
+                                    "country": "FR"
+                                  }
+                                }
+                                """))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.error.code").value("STAFF_CANNOT_ORDER"));
+    }
+
+    @Test
     void registerRequiresCsrf() throws Exception {
         var result = mockMvc.perform(post("/api/v1/auth/register")
                         .contentType(MediaType.APPLICATION_JSON)

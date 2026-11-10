@@ -5,10 +5,11 @@ import java.util.Optional;
 import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
-public interface SaleOrderRepository extends JpaRepository<SaleOrder, UUID> {
+public interface SaleOrderRepository extends JpaRepository<SaleOrder, UUID>, JpaSpecificationExecutor<SaleOrder> {
 
     @Query("""
             select o from SaleOrder o
@@ -31,5 +32,14 @@ public interface SaleOrderRepository extends JpaRepository<SaleOrder, UUID> {
     @Query("select o from SaleOrder o where o.orderAccessTokenHash = :hash")
     Optional<SaleOrder> findByAccessTokenHash(@Param("hash") byte[] hash);
 
-  List<SaleOrder> findByStatusAndExpiresAtBefore(SaleOrderStatus status, java.time.Instant expiresAt);
+    List<SaleOrder> findByStatusAndExpiresAtBefore(SaleOrderStatus status, java.time.Instant expiresAt);
+
+    @Query("select o from SaleOrder o join fetch o.lines l join fetch l.product where o.id = :id")
+    java.util.Optional<SaleOrder> findFetchedById(@Param("id") UUID id);
+
+    @Query("select o from SaleOrder o join fetch o.lines where o.id = :id and o.customer.id = :customerId")
+    java.util.Optional<SaleOrder> findCustomerOrder(@Param("id") UUID id, @Param("customerId") UUID customerId);
+
+    Optional<SaleOrder> findFirstByCustomer_IdAndStatusInOrderByCreatedAtDesc(
+            UUID customerId, java.util.Collection<SaleOrderStatus> statuses);
 }

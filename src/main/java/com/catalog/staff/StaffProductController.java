@@ -1,0 +1,118 @@
+package com.catalog.staff;
+
+import java.util.Map;
+import java.util.UUID;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.catalog.common.api.PageResponse;
+import com.fasterxml.jackson.databind.JsonNode;
+
+@RestController
+@RequestMapping("/api/v1/staff/products")
+public class StaffProductController {
+
+    private final StaffProductService products;
+
+    public StaffProductController(StaffProductService products) {
+        this.products = products;
+    }
+
+    @GetMapping
+    public PageResponse<Map<String, Object>> list(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) String category,
+            @RequestParam(required = false) Boolean published,
+            @RequestParam(required = false) String stock,
+            @RequestParam(required = false) String supplier,
+            @RequestParam(defaultValue = "1") int page) {
+        return products.list(q, category, published, stock, supplier, page);
+    }
+
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> create(@RequestBody StaffProductDto.CreateRequest request) {
+        return products.create(request);
+    }
+
+    @GetMapping("/{productId}")
+    public Map<String, Object> get(@PathVariable UUID productId) {
+        return products.get(productId);
+    }
+
+    @PatchMapping("/{productId}")
+    public Map<String, Object> patch(@PathVariable UUID productId, @RequestBody JsonNode body) {
+        if (body.hasNonNull("sku")) {
+            products.rejectSkuInBody(body.get("sku").asText());
+        }
+        StaffProductDto.PatchRequest request = new StaffProductDto.PatchRequest(
+                text(body, "name"),
+                text(body, "brand"),
+                body.has("priceTtc") ? body.get("priceTtc").decimalValue() : null,
+                uuid(body, "vatRateId"),
+                uuid(body, "categoryId"),
+                text(body, "descriptionHtml"),
+                body.path("version").asInt());
+        return products.patch(productId, request);
+    }
+
+    @PostMapping("/{productId}/publish")
+    public Map<String, Object> publish(@PathVariable UUID productId, @RequestBody StaffProductDto.VersionRequest request) {
+        return products.publish(productId, request);
+    }
+
+    @PostMapping("/{productId}/unpublish")
+    public Map<String, Object> unpublish(@PathVariable UUID productId, @RequestBody StaffProductDto.VersionRequest request) {
+        return products.unpublish(productId, request);
+    }
+
+    @PostMapping(path = "/{productId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @ResponseStatus(HttpStatus.CREATED)
+    public Map<String, Object> addImage(@PathVariable UUID productId, @RequestParam("file") MultipartFile file) {
+        return products.addImage(productId, file);
+    }
+
+    @PutMapping("/{productId}/images/order")
+    public Map<String, Object> reorderImages(@PathVariable UUID productId, @RequestBody StaffProductDto.ReorderImagesRequest request) {
+        return products.reorderImages(productId, request);
+    }
+
+    @DeleteMapping("/{productId}/images/{imageId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteImage(@PathVariable UUID productId, @PathVariable UUID imageId) {
+        products.deleteImage(productId, imageId);
+    }
+
+    @PutMapping("/{productId}/suppliers/{supplierId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void linkSupplier(@PathVariable UUID productId, @PathVariable UUID supplierId) {
+        products.linkSupplier(productId, supplierId);
+    }
+
+    @DeleteMapping("/{productId}/suppliers/{supplierId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void unlinkSupplier(@PathVariable UUID productId, @PathVariable UUID supplierId) {
+        products.unlinkSupplier(productId, supplierId);
+    }
+
+    private static String text(JsonNode body, String field) {
+        return body.has(field) && !body.get(field).isNull() ? body.get(field).asText() : null;
+    }
+
+    private static UUID uuid(JsonNode body, String field) {
+        return body.hasNonNull(field) ? UUID.fromString(body.get(field).asText()) : null;
+    }
+}
