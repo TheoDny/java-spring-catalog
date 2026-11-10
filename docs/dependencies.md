@@ -64,17 +64,24 @@ No Lombok and no MapStruct: keep explicit records/DTOs so a demo codebase stays 
 
 ---
 
-## Anticipated local infrastructure (Docker Compose later)
+## Local infrastructure (Docker Compose)
 
-Do **not** treat this as a compose file in this pass. When compose is added, expected services:
+Start from the repository root:
+
+```bash
+docker compose up -d
+```
 
 | Service | Role |
 | --- | --- |
-| **PostgreSQL 16+** | Database from `schema.sql`. |
-| **Garage** | Self-hosted S3. S3 API default port **3900** (path-style only). Website endpoint default port **3902** for `PUBLIC` objects (catalog, product, carousel) after the public bucket is allowed as a website. A `PRIVATE` bucket holds objects that must not be world-readable. Create buckets and keys **before** the API starts; Garage does not autocreate buckets like some S3 mocks. |
-| **Mailpit** | Local SMTP sink (SMTP **1025**, UI **8025**). Configure the backend `.env` to point at it. Open the Mailpit UI to read invitation, reset, and order-access links during development. |
+| **PostgreSQL 16+** | Database from `schema.sql` (Flyway). Port **5432**. |
+| **Garage** | Self-hosted S3. S3 API port **3900** (path-style only, region `garage`). `garage-init` creates layout, the local key, buckets `catalog-public` / `catalog-private`, and website on the public bucket. |
+| **garage-web** | Nginx on **3902** that sets `Host: catalog-public` so `S3_PUBLIC_BASE_URL` (`http://localhost:3902/{object_key}`) works in the browser. The private bucket is not published. |
+| **Mailpit** | Local SMTP sink (SMTP **1025**, UI **8025**). |
 
-Production-like SMTP is still whatever `SPRING_MAIL_*` points at. Garage and Mailpit credentials always come from env, never from committed files.
+Copy `.env.example` to `.env`. Local Garage keys in `.env.example` match `docker/garage-init.sh` and are for development only.
+
+Production-like SMTP is still whatever `SPRING_MAIL_*` points at.
 
 ---
 
