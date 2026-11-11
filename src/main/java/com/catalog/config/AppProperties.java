@@ -9,7 +9,8 @@ public record AppProperties(
         Session session,
         Email email,
         Admin admin,
-        S3 s3
+        S3 s3,
+        Seed seed
 ) {
     public record Cors(String allowedOrigins) {
     }
@@ -21,6 +22,9 @@ public record AppProperties(
     }
 
     public record Admin(String email, String password) {
+    }
+
+    public record Seed(boolean demo, String password) {
     }
 
     public record S3(

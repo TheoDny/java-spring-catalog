@@ -11,6 +11,9 @@ app:
     allowed-origins: http://localhost:5173
   email:
     enabled: false
+  seed:
+    demo: false
+    password: DemoPassword1!
   session:
     cookie-name: catalog_session
     cookie-secure: false

@@ -7,6 +7,7 @@ case needs it. It is not a lock-in. Other libraries are not patch-pinned.
 
 Copy `.env.example` from the repository root to `.env`. Do not commit `.env`.
 The backend env file is **independent** of the frontend env file, even when values match.
+Set `APP_SEED_DEMO=true` only for local previews; see [demo seed](demo-seed.md).
 
 Stack identity: **Java 21** LTS, **Spring Boot 4.1.2**, **Gradle** (Kotlin DSL, Gradle 8.14+ or 9.x).
 The API is JSON REST only (no Thymeleaf UI). Persistence follows

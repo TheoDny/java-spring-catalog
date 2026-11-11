@@ -26,7 +26,8 @@ class ImageTypeRulesTest {
                         new AppProperties.Admin("", ""),
                         new AppProperties.S3(
                                 "http://localhost:3900", "garage", true, "k", "s",
-                                "catalog-public", "catalog-private", "http://localhost:3902")));
+                                "catalog-public", "catalog-private", "http://localhost:3902"),
+                        new AppProperties.Seed(false, "DemoPassword1!")));
         MockMultipartFile file = new MockMultipartFile(
                 "photo", "notes.txt", MediaType.TEXT_PLAIN_VALUE, "hello".getBytes());
         assertThatThrownBy(() -> service.uploadProfilePhoto(file)).isInstanceOf(ApiException.class);

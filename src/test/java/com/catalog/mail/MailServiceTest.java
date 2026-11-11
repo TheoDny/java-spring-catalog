@@ -40,14 +40,16 @@ class MailServiceTest {
                 new AppProperties.Admin("admin@localhost", "secret"),
                 new AppProperties.S3(
                         "http://localhost:3900", "garage", true, "k", "s",
-                        "catalog-public", "catalog-private", "http://localhost:3902"));
+                        "catalog-public", "catalog-private", "http://localhost:3902"),
+                new AppProperties.Seed(false, "DemoPassword1!"));
         enabled = new AppProperties(
                 disabled.publicBaseUrl(),
                 disabled.cors(),
                 disabled.session(),
                 new AppProperties.Email(true, "noreply@localhost"),
                 disabled.admin(),
-                disabled.s3());
+                disabled.s3(),
+                disabled.seed());
     }
 
     @Test
