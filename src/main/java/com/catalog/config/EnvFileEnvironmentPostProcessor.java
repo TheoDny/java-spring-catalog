@@ -7,15 +7,27 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.context.config.ConfigDataEnvironmentPostProcessor;
 import org.springframework.boot.env.EnvironmentPostProcessor;
+import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
-import org.springframework.core.env.MapPropertySource;
+import org.springframework.core.env.MutablePropertySources;
+import org.springframework.core.env.StandardEnvironment;
+import org.springframework.core.env.SystemEnvironmentPropertySource;
 
 /**
  * Loads a local {@code .env} file from the process working directory when present.
- * Process environment variables already set take precedence.
+ * Values override {@code application.yaml} defaults. Process environment variables
+ * already set take precedence.
  */
-public class EnvFileEnvironmentPostProcessor implements EnvironmentPostProcessor {
+public class EnvFileEnvironmentPostProcessor implements EnvironmentPostProcessor, Ordered {
+
+    static final String PROPERTY_SOURCE_NAME = "dotenv";
+
+    @Override
+    public int getOrder() {
+        return ConfigDataEnvironmentPostProcessor.ORDER - 1;
+    }
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
@@ -44,8 +56,23 @@ public class EnvFileEnvironmentPostProcessor implements EnvironmentPostProcessor
         } catch (IOException ex) {
             throw new IllegalStateException("Failed to read .env", ex);
         }
-        if (!values.isEmpty()) {
-            environment.getPropertySources().addLast(new MapPropertySource("dotenv", values));
+        if (values.isEmpty()) {
+            return;
+        }
+        insert(environment, values);
+    }
+
+    static void insert(ConfigurableEnvironment environment, Map<String, Object> values) {
+        SystemEnvironmentPropertySource dotenv = new SystemEnvironmentPropertySource(PROPERTY_SOURCE_NAME, values);
+        MutablePropertySources sources = environment.getPropertySources();
+        if (sources.contains(PROPERTY_SOURCE_NAME)) {
+            sources.replace(PROPERTY_SOURCE_NAME, dotenv);
+            return;
+        }
+        if (sources.contains(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME)) {
+            sources.addAfter(StandardEnvironment.SYSTEM_ENVIRONMENT_PROPERTY_SOURCE_NAME, dotenv);
+        } else {
+            sources.addFirst(dotenv);
         }
     }
 }
