@@ -1,0 +1,51 @@
+package com.catalog.seed;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+
+import com.catalog.catalog.ProductRepository;
+import com.catalog.homepage.HomepageCarouselRepository;
+import com.catalog.identity.AccountRepository;
+import com.catalog.order.SaleOrderRepository;
+import com.catalog.restock.RestockOrderRepository;
+import com.catalog.support.AbstractPostgresIT;
+
+class DemoSeedIT extends AbstractPostgresIT {
+
+    @DynamicPropertySource
+    static void enableSeed(DynamicPropertyRegistry registry) {
+        registry.add("app.seed.demo", () -> "true");
+        registry.add("app.seed.password", () -> "DemoPassword1!");
+    }
+
+    @Autowired
+    private ProductRepository products;
+
+    @Autowired
+    private AccountRepository accounts;
+
+    @Autowired
+    private HomepageCarouselRepository carousel;
+
+    @Autowired
+    private SaleOrderRepository orders;
+
+    @Autowired
+    private RestockOrderRepository restocks;
+
+    @Test
+    void seedsCatalogAccountsAndOrders() {
+        assertThat(products.findBySkuIgnoreCase("DEMO-001")).isPresent();
+        assertThat(products.count()).isEqualTo(27);
+        assertThat(accounts.findByEmailIgnoreCase("customer@localhost")).isPresent();
+        assertThat(accounts.findByEmailIgnoreCase("employee@localhost")).isPresent();
+        assertThat(accounts.findByEmailIgnoreCase("manager@localhost")).isPresent();
+        assertThat(carousel.findAll()).hasSize(3);
+        assertThat(orders.count()).isGreaterThanOrEqualTo(7);
+        assertThat(restocks.count()).isEqualTo(5);
+    }
+}
