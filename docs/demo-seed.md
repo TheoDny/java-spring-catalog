@@ -12,7 +12,7 @@ APP_SEED_PASSWORD=DemoPassword1!
 ```
 
 The seeder runs once on API startup when SKU `DEMO-001` is absent. It is not an HTTP route. Leave `APP_SEED_DEMO=false` in production.
-`.env` overrides `application.yaml` defaults; process environment variables still win.
+`.env` is loaded via `META-INF/spring.factories` (Spring Boot 4). It overrides `application.yaml` defaults; process environment variables still win.
 
 The admin account is still created by `AdminBootstrap` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) and is independent of this dataset.
 
