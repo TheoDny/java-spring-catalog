@@ -12,6 +12,15 @@ import org.springframework.mock.env.MockEnvironment;
 class EnvFileEnvironmentPostProcessorTest {
 
     @Test
+    void isRegisteredForSpringBoot4() throws Exception {
+        var factories = new String(getClass().getClassLoader()
+                .getResourceAsStream("META-INF/spring.factories")
+                .readAllBytes());
+        assertThat(factories).contains("org.springframework.boot.EnvironmentPostProcessor");
+        assertThat(factories).contains(EnvFileEnvironmentPostProcessor.class.getName());
+    }
+
+    @Test
     void dotenvOverridesYamlDefaultsButNotOsEnvironment() {
         MockEnvironment environment = new MockEnvironment();
         environment.getPropertySources().addFirst(
