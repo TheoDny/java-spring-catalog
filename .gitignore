@@ -17,3 +17,6 @@ out/
 Thumbs.db
 docker/garage/meta/
 docker/garage/data/
+tools/jcode-indexer/*.jar
+.jindexer/*
+!.jindexer/config.yaml
