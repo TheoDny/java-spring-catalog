@@ -52,6 +52,6 @@ public class DemoSeeder implements ApplicationRunner {
         }
         commerce.seed(catalog.seed());
         log.info(
-                "Demo seed complete. Accounts: employee@localhost, manager@localhost, customer@localhost (password from APP_SEED_PASSWORD)");
+                "Demo seed complete. Accounts: employee@localhost.com, manager@localhost.com, customer@localhost.com (password from APP_SEED_PASSWORD)");
     }
 }

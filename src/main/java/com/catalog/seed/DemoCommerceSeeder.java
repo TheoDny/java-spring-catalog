@@ -95,9 +95,9 @@ class DemoCommerceSeeder {
      */
     void seed(DemoCatalogSeeder.CatalogData catalog) {
         String password = properties.seed().password();
-        Account employee = account("employee@localhost", "Emil", "Employee", AccountRole.EMPLOYEE, password);
-        Account manager = account("manager@localhost", "Morgan", "Manager", AccountRole.MANAGER, password);
-        Account customer = account("customer@localhost", "Casey", "Customer", AccountRole.CUSTOMER, password);
+        Account employee = account("employee@localhost.com", "Emil", "Employee", AccountRole.EMPLOYEE, password);
+        Account manager = account("manager@localhost.com", "Morgan", "Manager", AccountRole.MANAGER, password);
+        Account customer = account("customer@localhost.com", "Casey", "Customer", AccountRole.CUSTOMER, password);
         address(customer);
         invite(manager);
         seedRestocks(catalog, employee, manager);
@@ -131,7 +131,7 @@ class DemoCommerceSeeder {
 
     private void invite(Account manager) {
         Invitation invitation = new Invitation();
-        invitation.setEmail("pending.staff@localhost");
+        invitation.setEmail("pending.staff@localhost.com");
         invitation.setRole(AccountRole.EMPLOYEE);
         invitation.setTokenHash(tokenHasher.hash(tokenHasher.newSecret()));
         invitation.setExpiresAt(Instant.now().plus(7, ChronoUnit.DAYS));
@@ -207,9 +207,9 @@ class DemoCommerceSeeder {
         advance(pay(customerOrder(customer, kettle, 2)), SaleOrderStatus.PREPARING, employee);
         SaleOrder placed = pay(customerOrder(customer, frame, 1));
         customerOrders.cancelPlaced(placed, employee, "Customer changed mind");
-        pay(guestOrder("placed.guest@localhost", boom, 1));
+        pay(guestOrder("placed.guest@localhost.com", boom, 1));
         customerOrder(customer, pulse, 1);
-        guestOrder("guest@localhost", kettle, 1);
+        guestOrder("guest@localhost.com", kettle, 1);
     }
 
     private SaleOrder customerOrder(Account customer, Product product, int quantity) {

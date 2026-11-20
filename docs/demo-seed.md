@@ -23,7 +23,7 @@ The admin account is still created by `AdminBootstrap` (`ADMIN_EMAIL` / `ADMIN_P
 - 27 products (`DEMO-001` … `DEMO-027`) with public images in Garage: published, unpublished, in stock, low stock, and out of stock
 - Three suppliers and product links
 - Homepage carousel, selections, and description
-- Accounts `employee@localhost`, `manager@localhost`, `customer@localhost` (password = `APP_SEED_PASSWORD`)
+- Accounts `employee@localhost.com`, `manager@localhost.com`, `customer@localhost.com` (password = `APP_SEED_PASSWORD`)
 - A default customer address
 - Restock orders in draft, sent, accepted, refused, and partially accepted
 - Sale orders covering guest/customer and the main statuses, plus a pending staff invitation

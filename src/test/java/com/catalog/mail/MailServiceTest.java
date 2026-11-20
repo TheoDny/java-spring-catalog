@@ -13,7 +13,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
@@ -36,8 +35,8 @@ class MailServiceTest {
                 "http://localhost:5173",
                 new AppProperties.Cors("http://localhost:5173"),
                 new AppProperties.Session("catalog_session", false),
-                new AppProperties.Email(false, "noreply@localhost"),
-                new AppProperties.Admin("admin@localhost", "secret"),
+                new AppProperties.Email(false, "noreply@localhost.com"),
+                new AppProperties.Admin("admin@localhost.com", "secret"),
                 new AppProperties.S3(
                         "http://localhost:3900", "garage", true, "k", "s",
                         "catalog-public", "catalog-private", "http://localhost:3902"),
@@ -46,7 +45,7 @@ class MailServiceTest {
                 disabled.publicBaseUrl(),
                 disabled.cors(),
                 disabled.session(),
-                new AppProperties.Email(true, "noreply@localhost"),
+                new AppProperties.Email(true, "noreply@localhost.com"),
                 disabled.admin(),
                 disabled.s3(),
                 disabled.seed());
