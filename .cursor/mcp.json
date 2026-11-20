@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "jcode-indexer": {
+      "command": "java",
+      "args": [
+        "-jar",
+        "tools/jcode-indexer/java-code-indexer.jar",
+        "--project-root",
+        "."
+      ]
+    }
+  }
+}
