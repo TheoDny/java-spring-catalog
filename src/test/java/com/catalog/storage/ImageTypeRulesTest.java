@@ -22,7 +22,7 @@ class ImageTypeRulesTest {
                         "http://localhost:5173",
                         new AppProperties.Cors("http://localhost:5173"),
                         new AppProperties.Session("catalog_session", false),
-                        new AppProperties.Email(false, "noreply@localhost"),
+                        new AppProperties.Email(false, "noreply@localhost.com"),
                         new AppProperties.Admin("", ""),
                         new AppProperties.S3(
                                 "http://localhost:3900", "garage", true, "k", "s",

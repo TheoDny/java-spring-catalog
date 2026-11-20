@@ -11,4 +11,6 @@ docker compose up -d
 
 Mailpit UI: http://localhost:8025. Garage S3: http://localhost:3900. Public images: http://localhost:3902.
 
+This is a Gradle project (`build.gradle.kts`). There is no `pom.xml`. If the IDE reports unresolved imports (`org.springframework`, `jakarta`, `org.slf4j`) while `./gradlew` still works, Language Support for Java is treating the folder as Maven. Set `java.import.maven.enabled` to `false` (see [`.vscode/settings.json`](.vscode/settings.json)), then run **Java: Clean Java Language Server Workspace** and reload.
+
 Contract: [`docs/routes.md`](docs/routes.md). Schema: [`docs/schema.sql`](docs/schema.sql).

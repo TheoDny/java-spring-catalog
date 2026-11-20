@@ -5,7 +5,8 @@ bin/
 out/
 .idea/
 *.iml
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .classpath
 .project
 .settings/
@@ -20,3 +21,4 @@ docker/garage/data/
 tools/jcode-indexer/*.jar
 .jindexer/*
 !.jindexer/config.yaml
+.cursor/

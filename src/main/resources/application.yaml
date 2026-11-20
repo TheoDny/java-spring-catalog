@@ -5,7 +5,7 @@ spring:
   application:
     name: java-spring-catalog
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/catalog}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/catalog}
     username: ${SPRING_DATASOURCE_USERNAME:catalog}
     password: ${SPRING_DATASOURCE_PASSWORD:catalog}
   jpa:
@@ -41,7 +41,7 @@ app:
     cookie-secure: ${SESSION_COOKIE_SECURE:false}
   email:
     enabled: ${EMAIL_ENABLED:false}
-    from: ${MAIL_FROM:noreply@localhost}
+    from: ${MAIL_FROM:noreply@localhost.com}
   admin:
     email: ${ADMIN_EMAIL:}
     password: ${ADMIN_PASSWORD:}

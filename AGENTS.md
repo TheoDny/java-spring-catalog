@@ -132,4 +132,4 @@ Follow `docs/git-workflow.md` whenever initializing Git, committing, branching, 
 
 ## Seeded local users
 
-With `APP_SEED_DEMO=true` (see `docs/demo-seed.md`): `employee@localhost`, `manager@localhost`, `customer@localhost`, password `APP_SEED_PASSWORD`. Admin is `ADMIN_EMAIL` / `ADMIN_PASSWORD` via `AdminBootstrap`, not an HTTP route.
+With `APP_SEED_DEMO=true` (see `docs/demo-seed.md`): `employee@localhost.com`, `manager@localhost.com`, `customer@localhost.com`, password `APP_SEED_PASSWORD`. Admin is `ADMIN_EMAIL` / `ADMIN_PASSWORD` via `AdminBootstrap`, not an HTTP route.
