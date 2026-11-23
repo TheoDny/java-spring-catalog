@@ -14,7 +14,7 @@ import jakarta.persistence.Version;
 public class HomepageSettings {
 
     @Id
-    private boolean id = true;
+    private Boolean id = Boolean.TRUE;
 
     @Column(name = "selections_description", nullable = false)
     private String selectionsDescription = "";
@@ -30,7 +30,7 @@ public class HomepageSettings {
         updatedAt = Instant.now();
     }
 
-    public boolean isId() {
+    public Boolean getId() {
         return id;
     }
 
