@@ -1,5 +1,6 @@
 package com.catalog.staff;
 
+import java.math.BigDecimal;
 import java.util.Map;
 import java.util.UUID;
 
@@ -19,7 +20,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.catalog.common.api.PageResponse;
-import com.fasterxml.jackson.databind.JsonNode;
 
 @RestController
 @RequestMapping("/api/v1/staff/products")
@@ -54,18 +54,19 @@ public class StaffProductController {
     }
 
     @PatchMapping("/{productId}")
-    public Map<String, Object> patch(@PathVariable UUID productId, @RequestBody JsonNode body) {
-        if (body.hasNonNull("sku")) {
-            products.rejectSkuInBody(body.get("sku").asText());
+    public Map<String, Object> patch(@PathVariable UUID productId, @RequestBody Map<String, Object> body) {
+        if (body.get("sku") != null) {
+            products.rejectSkuInBody(String.valueOf(body.get("sku")));
         }
+        Object version = body.get("version");
         StaffProductDto.PatchRequest request = new StaffProductDto.PatchRequest(
                 text(body, "name"),
                 text(body, "brand"),
-                body.has("priceTtc") ? body.get("priceTtc").decimalValue() : null,
+                decimal(body.get("priceTtc")),
                 uuid(body, "vatRateId"),
                 uuid(body, "categoryId"),
                 text(body, "descriptionHtml"),
-                body.path("version").asInt());
+                version == null ? 0 : ((Number) version).intValue());
         return products.patch(productId, request);
     }
 
@@ -108,11 +109,17 @@ public class StaffProductController {
         products.unlinkSupplier(productId, supplierId);
     }
 
-    private static String text(JsonNode body, String field) {
-        return body.has(field) && !body.get(field).isNull() ? body.get(field).asText() : null;
+    private static String text(Map<String, Object> body, String field) {
+        Object value = body.get(field);
+        return value == null ? null : value.toString();
     }
 
-    private static UUID uuid(JsonNode body, String field) {
-        return body.hasNonNull(field) ? UUID.fromString(body.get(field).asText()) : null;
+    private static UUID uuid(Map<String, Object> body, String field) {
+        Object value = body.get(field);
+        return value == null ? null : UUID.fromString(value.toString());
+    }
+
+    private static BigDecimal decimal(Object value) {
+        return value == null ? null : new BigDecimal(value.toString());
     }
 }
