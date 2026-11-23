@@ -55,10 +55,11 @@ public class OrderViewService {
     public Map<String, Object> staffDetail(SaleOrder order, Account viewer) {
         Map<String, Object> map = shopperDetail(order, viewer, false);
         map.put("actions", staffActions(order, viewer));
-        map.put("actors", Map.of(
-                "preparingBy", nullableId(deliveries.findBySaleOrderId(order.getId()).map(d -> d.getPreparingBy()).orElse(null)),
-                "dispatchedBy", nullableId(deliveries.findBySaleOrderId(order.getId()).map(d -> d.getDispatchedBy()).orElse(null)),
-                "deliveredBy", nullableId(deliveries.findBySaleOrderId(order.getId()).map(d -> d.getDeliveredBy()).orElse(null))));
+        Map<String, Object> actors = new HashMap<>();
+        actors.put("preparingBy", nullableId(deliveries.findBySaleOrderId(order.getId()).map(Delivery::getPreparingBy).orElse(null)));
+        actors.put("dispatchedBy", nullableId(deliveries.findBySaleOrderId(order.getId()).map(Delivery::getDispatchedBy).orElse(null)));
+        actors.put("deliveredBy", nullableId(deliveries.findBySaleOrderId(order.getId()).map(Delivery::getDeliveredBy).orElse(null)));
+        map.put("actors", actors);
         return map;
     }
 
