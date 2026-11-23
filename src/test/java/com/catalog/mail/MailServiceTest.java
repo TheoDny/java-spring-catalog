@@ -74,7 +74,7 @@ class MailServiceTest {
 
     @Test
     void failedPersistsThenThrows() {
-        doThrow(new MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));
+        doThrow(new org.springframework.mail.MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));
         MailService service = new MailService(emails, mailSender, enabled);
         assertThatThrownBy(() -> service.send("ada@example.com", EmailKind.ORDER_PLACED, "Placed", "body", "SO-1"))
                 .isInstanceOf(com.catalog.mail.MailSendException.class);

@@ -1,5 +1,10 @@
 package com.catalog.support;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
@@ -8,29 +13,31 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
-
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
 import org.testcontainers.containers.PostgreSQLContainer;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 
+import software.amazon.awssdk.core.sync.RequestBody;
 import software.amazon.awssdk.services.s3.S3Client;
+import software.amazon.awssdk.services.s3.model.PutObjectRequest;
+import software.amazon.awssdk.services.s3.model.PutObjectResponse;
 import software.amazon.awssdk.services.s3.presigner.S3Presigner;
 
 @SpringBootTest
-@Testcontainers
 @ActiveProfiles("it")
 @Import(AbstractPostgresIT.ItWebConfig.class)
 public abstract class AbstractPostgresIT {
 
-    @Container
-    static PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
+    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine")
             .withDatabaseName("catalog")
             .withUsername("catalog")
-            .withPassword("catalog");
+            .withPassword("catalog")
+            .withSharedMemorySize(256 * 1024 * 1024L);
+
+    static {
+        POSTGRES.start();
+    }
 
     @MockitoBean
     protected S3Client s3Client;
@@ -40,6 +47,12 @@ public abstract class AbstractPostgresIT {
 
     @MockitoBean
     protected org.springframework.mail.javamail.JavaMailSender javaMailSender;
+
+    @BeforeEach
+    void stubObjectStorage() {
+        when(s3Client.putObject(any(PutObjectRequest.class), any(RequestBody.class)))
+                .thenReturn(PutObjectResponse.builder().build());
+    }
 
     @DynamicPropertySource
     static void datasource(DynamicPropertyRegistry registry) {
