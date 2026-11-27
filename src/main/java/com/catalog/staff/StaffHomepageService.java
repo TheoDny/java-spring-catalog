@@ -12,6 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import jakarta.persistence.EntityManager;
+
 import com.catalog.catalog.Product;
 import com.catalog.catalog.ProductRepository;
 import com.catalog.common.SecurityHelper;
@@ -36,18 +38,21 @@ public class StaffHomepageService {
     private final HomepageSelectionRepository selections;
     private final ProductRepository products;
     private final ImageStorageService images;
+    private final EntityManager entityManager;
 
     public StaffHomepageService(
             HomepageSettingsRepository settings,
             HomepageCarouselRepository carousel,
             HomepageSelectionRepository selections,
             ProductRepository products,
-            ImageStorageService images) {
+            ImageStorageService images,
+            EntityManager entityManager) {
         this.settings = settings;
         this.carousel = carousel;
         this.selections = selections;
         this.products = products;
         this.images = images;
+        this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
@@ -138,7 +143,9 @@ public class StaffHomepageService {
         if (request.productIds().size() > MAX_SELECTIONS) {
             throw Errors.validation("Too many selections.");
         }
-        selections.deleteAll();
+        selections.deleteAllInBatch();
+        entityManager.flush();
+        entityManager.clear();
         short order = 0;
         for (UUID productId : request.productIds()) {
             Product product = products.findById(productId).orElseThrow(Errors::notFound);

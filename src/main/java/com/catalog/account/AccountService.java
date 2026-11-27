@@ -70,6 +70,7 @@ public class AccountService {
         address.setDefaultAddress(first || request.defaultAddress());
         if (address.isDefaultAddress()) {
             clearDefault(account.getId());
+            addresses.flush();
         }
         return addressJson(addresses.save(address));
     }
@@ -107,6 +108,7 @@ public class AccountService {
         UUID accountId = SecurityHelper.requirePrincipal().accountId();
         Address address = addresses.findById(addressId).filter(a -> a.getAccount().getId().equals(accountId)).orElseThrow(Errors::notFound);
         clearDefault(accountId);
+        addresses.flush();
         address.setDefaultAddress(true);
         return addressJson(address);
     }

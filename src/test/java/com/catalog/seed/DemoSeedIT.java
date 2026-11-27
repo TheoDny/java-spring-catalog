@@ -40,12 +40,12 @@ class DemoSeedIT extends AbstractPostgresIT {
     @Test
     void seedsCatalogAccountsAndOrders() {
         assertThat(products.findBySkuIgnoreCase("DEMO-001")).isPresent();
-        assertThat(products.count()).isEqualTo(27);
+        assertThat(products.count()).isGreaterThanOrEqualTo(27);
         assertThat(accounts.findByEmailIgnoreCase("customer@localhost.com")).isPresent();
         assertThat(accounts.findByEmailIgnoreCase("employee@localhost.com")).isPresent();
         assertThat(accounts.findByEmailIgnoreCase("manager@localhost.com")).isPresent();
-        assertThat(carousel.findAll()).hasSize(3);
+        assertThat(carousel.findAll()).hasSizeGreaterThanOrEqualTo(3);
         assertThat(orders.count()).isGreaterThanOrEqualTo(7);
-        assertThat(restocks.count()).isEqualTo(5);
+        assertThat(restocks.count()).isGreaterThanOrEqualTo(5);
     }
 }

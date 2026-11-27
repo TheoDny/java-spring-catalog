@@ -1,0 +1,198 @@
+package com.catalog.checkout;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.catalog.support.AbstractPostgresIT;
+import com.catalog.support.CatalogFixtures;
+import com.catalog.support.CatalogFixtures.SellableProduct;
+import com.catalog.support.ItClient;
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import jakarta.servlet.http.Cookie;
+
+class CheckoutIT extends AbstractPostgresIT {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper mapper;
+
+    private ItClient http;
+    private CatalogFixtures fixtures;
+
+    @BeforeEach
+    void client() {
+        http = new ItClient(mockMvc, mapper);
+        fixtures = new CatalogFixtures(http);
+    }
+
+    @Test
+    void guestPreviewAndPreorderThenPay() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 4);
+        String email = ItClient.uniqueEmail("guest-order");
+        String body = CatalogFixtures.guestAddressJson(email, product.id(), 1);
+
+        JsonNode preview = http.postJson("/api/v1/checkout/preview", null, body, 200);
+        assertThat(preview.get("canConfirm").asBoolean()).isTrue();
+        assertThat(preview.get("totalTtc").decimalValue()).isEqualByComparingTo("3.49");
+
+        JsonNode preorder = http.postJson("/api/v1/checkout/preorders", null, body, 201);
+        assertThat(preorder.get("status").asText()).isEqualTo("PREORDER");
+        String unpaid = preorder.get("unpaidToken").asText();
+        assertThat(unpaid).isNotBlank();
+
+        JsonNode unpaidView = http.getJson("/api/v1/preorders/unpaid/" + unpaid, null, 200);
+        assertThat(unpaidView.get("status").asText()).isEqualTo("PREORDER");
+
+        JsonNode paid = http.postEmpty("/api/v1/preorders/unpaid/" + unpaid + "/pay", null, 200);
+        assertThat(paid.get("status").asText()).isEqualTo("PLACED");
+    }
+
+    @Test
+    void guestEmailOfCustomerRequiresLogin() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 2);
+        String email = ItClient.uniqueEmail("already-customer");
+        http.register(email, "Password1!");
+        JsonNode conflict = http.postJson(
+                "/api/v1/checkout/preorders",
+                null,
+                CatalogFixtures.guestAddressJson(email, product.id(), 1),
+                409);
+        assertThat(conflict.path("error").path("code").asText()).isEqualTo("EMAIL_IS_CUSTOMER");
+    }
+
+    @Test
+    void registerTransfersUnpaidGuestPreorder() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 2);
+        String email = ItClient.uniqueEmail("transfer");
+        JsonNode preorder = http.postJson(
+                "/api/v1/checkout/preorders",
+                null,
+                CatalogFixtures.guestAddressJson(email, product.id(), 1),
+                201);
+        JsonNode registered = http.postJson(
+                "/api/v1/auth/register",
+                null,
+                """
+                        {
+                          "email": "%s",
+                          "password": "Password1!",
+                          "passwordConfirmation": "Password1!",
+                          "firstName": "Ada",
+                          "lastName": "Lovelace"
+                        }
+                        """.formatted(email),
+                201);
+        assertThat(registered.get("transferredPreorderId").asText()).isEqualTo(preorder.get("id").asText());
+    }
+
+    @Test
+    void customerPreorderPayAndStaffFulfillment() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 3);
+        Cookie customer = http.register(ItClient.uniqueEmail("shopper"), "Password1!");
+        JsonNode address = http.postJson(
+                "/api/v1/account/addresses",
+                customer,
+                """
+                        {
+                          "fullName": "Ada Lovelace",
+                          "line1": "1 rue test",
+                          "line2": null,
+                          "city": "Paris",
+                          "postalCode": "75001",
+                          "country": "FR",
+                          "defaultAddress": true
+                        }
+                        """,
+                201);
+        http.postJson(
+                "/api/v1/cart/lines",
+                customer,
+                """
+                        {"productId":"%s","quantity":1}
+                        """.formatted(product.id()),
+                200);
+        JsonNode preorder = http.postJson(
+                "/api/v1/checkout/preorders",
+                customer,
+                """
+                        {
+                          "lines": [{"productId":"%s","quantity":1}],
+                          "addressId": "%s"
+                        }
+                        """.formatted(product.id(), address.get("id").asText()),
+                201);
+        String orderId = preorder.get("id").asText();
+        JsonNode paid = http.postEmpty("/api/v1/account/orders/" + orderId + "/pay", customer, 200);
+        assertThat(paid.get("status").asText()).isEqualTo("PLACED");
+
+        JsonNode preparing = http.postEmpty("/api/v1/staff/orders/" + orderId + "/start-preparation", admin, 200);
+        assertThat(preparing.get("status").asText()).isEqualTo("PREPARING");
+        JsonNode shipped = http.postEmpty("/api/v1/staff/orders/" + orderId + "/dispatch", admin, 200);
+        assertThat(shipped.get("status").asText()).isEqualTo("SHIPPED");
+        JsonNode delivered = http.postEmpty("/api/v1/staff/orders/" + orderId + "/mark-delivered", admin, 200);
+        assertThat(delivered.get("status").asText()).isEqualTo("DELIVERED");
+
+        JsonNode past = http.getJson("/api/v1/account/orders?list=PAST", customer, 200);
+        assertThat(past.get("items").toString()).contains(orderId);
+    }
+
+    @Test
+    void customerCanCancelPreorder() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 2);
+        Cookie customer = http.register(ItClient.uniqueEmail("cancel"), "Password1!");
+        JsonNode address = http.postJson(
+                "/api/v1/account/addresses",
+                customer,
+                """
+                        {
+                          "fullName": "Ada Lovelace",
+                          "line1": "1 rue test",
+                          "line2": null,
+                          "city": "Paris",
+                          "postalCode": "75001",
+                          "country": "FR",
+                          "defaultAddress": true
+                        }
+                        """,
+                201);
+        JsonNode preorder = http.postJson(
+                "/api/v1/checkout/preorders",
+                customer,
+                """
+                        {
+                          "lines": [{"productId":"%s","quantity":1}],
+                          "addressId": "%s"
+                        }
+                        """.formatted(product.id(), address.get("id").asText()),
+                201);
+        JsonNode cancelled = http.postEmpty("/api/v1/account/orders/" + preorder.get("id").asText() + "/cancel", customer, 200);
+        assertThat(cancelled.get("deleted").asBoolean()).isTrue();
+    }
+
+    @Test
+    void staffPreviewBlocksConfirm() throws Exception {
+        Cookie admin = http.loginAdmin();
+        JsonNode preview = http.postJson(
+                "/api/v1/checkout/preview",
+                admin,
+                """
+                        {"lines":[],"email":"x@example.com"}
+                        """,
+                200);
+        assertThat(preview.get("canConfirm").asBoolean()).isFalse();
+        assertThat(preview.get("blockReason").asText()).isEqualTo("STAFF_CANNOT_ORDER");
+    }
+}
