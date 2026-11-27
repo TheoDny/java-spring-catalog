@@ -48,7 +48,7 @@ Error JSON is always:
 | Money           | JSON numbers are **euros** with at most two decimals. `3.49` = €3.49, `349` = €349. Catalog query params use the same unit (`priceMin=10` → €10.00). Stored as `numeric(12, 2)`. |
 | Time            | ISO-8601 timestamps with offset.                                                                                                                      |
 | Auth cookie     | HTTP-only `SESSION_COOKIE_NAME` (default `catalog_session`). No Bearer JWT.                                                                           |
-| CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400`.                                           |
+| CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400` `CSRF`.                                    |
 | Session extras  | Capture `Accept-Language` and optional `X-Time-Zone` (IANA) on login and later authenticated calls.                                                   |
 | Pagination      | Query `page` (1-based, default `1`). Page size is **fixed per resource**. If `page` is past the last page, return the last valid page (catalog §6.5). |
 | Optimistic lock | Resources with `version` require that integer on writes. Mismatch → `409` `VERSION_CONFLICT`.                                                         |
@@ -79,7 +79,7 @@ Wrong or missing session → `401` `UNAUTHENTICATED`. Wrong role → `403` `FORB
 | `200` | Success with a JSON body |
 | `201` | Created; JSON body of the new resource |
 | `204` | Success with **empty** body |
-| `400` | Malformed JSON, missing CSRF header, invalid types |
+| `400` | Malformed JSON, missing CSRF header (`CSRF`), invalid types |
 | `401` | Missing / expired / revoked session, or bad password where noted |
 | `403` | Authenticated but not allowed |
 | `404` | Unknown id, hidden storefront product, expired/unknown token |

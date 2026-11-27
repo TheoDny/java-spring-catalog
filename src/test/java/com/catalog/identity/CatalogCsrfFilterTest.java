@@ -20,7 +20,7 @@ class CatalogCsrfFilterTest {
         MockHttpServletResponse response = new MockHttpServletResponse();
         filter.doFilter(request, response, new MockFilterChain());
         assertThat(response.getStatus()).isEqualTo(400);
-        assertThat(response.getContentAsString()).contains("VALIDATION");
+        assertThat(response.getContentAsString()).contains("CSRF");
     }
 
     @Test

@@ -40,7 +40,7 @@ public class CatalogCsrfFilter extends OncePerRequestFilter {
             response.setCharacterEncoding(StandardCharsets.UTF_8.name());
             response.setContentType(MediaType.APPLICATION_JSON_VALUE);
             objectMapper.writeValue(response.getOutputStream(),
-                    ErrorBody.of(ErrorCode.VALIDATION, "Missing X-Catalog-Request header.", java.util.Map.of()));
+                    ErrorBody.of(ErrorCode.CSRF, "Missing X-Catalog-Request header.", java.util.Map.of()));
             return;
         }
         filterChain.doFilter(request, response);
