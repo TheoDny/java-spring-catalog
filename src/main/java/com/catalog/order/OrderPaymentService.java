@@ -76,6 +76,7 @@ public class OrderPaymentService {
         delivery.setAddressPostalCode(order.getAddressPostalCode());
         delivery.setAddressCountry(order.getAddressCountry());
         deliveries.save(delivery);
+        orderWriter.recordDeliveryEvent(delivery, "PENDING", null);
         orderWriter.recordEvent(order, SaleOrderStatus.PLACED.name(), null);
         orders.save(order);
 

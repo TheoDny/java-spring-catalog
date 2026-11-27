@@ -18,11 +18,17 @@ import com.catalog.storage.ImageStorageService;
 public class OrderViewService {
 
     private final SaleOrderEventRepository events;
+    private final DeliveryEventRepository deliveryEvents;
     private final DeliveryRepository deliveries;
     private final ImageStorageService images;
 
-    public OrderViewService(SaleOrderEventRepository events, DeliveryRepository deliveries, ImageStorageService images) {
+    public OrderViewService(
+            SaleOrderEventRepository events,
+            DeliveryEventRepository deliveryEvents,
+            DeliveryRepository deliveries,
+            ImageStorageService images) {
         this.events = events;
+        this.deliveryEvents = deliveryEvents;
         this.deliveries = deliveries;
         this.images = images;
     }
@@ -124,6 +130,9 @@ public class OrderViewService {
                     Map<String, Object> map = new HashMap<>();
                     map.put("status", d.getStatus());
                     map.put("reference", d.getReference());
+                    map.put("timeline", deliveryEvents.findByDeliveryIdOrderByCreatedAtAsc(d.getId()).stream()
+                            .map(e -> Map.<String, Object>of("status", e.getStatus(), "at", e.getCreatedAt()))
+                            .toList());
                     return map;
                 })
                 .orElse(null);

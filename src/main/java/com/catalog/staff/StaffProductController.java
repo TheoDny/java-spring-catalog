@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 import com.catalog.common.api.PageResponse;
+import com.catalog.common.error.Errors;
 
 @RestController
 @RequestMapping("/api/v1/staff/products")
@@ -58,7 +59,6 @@ public class StaffProductController {
         if (body.get("sku") != null) {
             products.rejectSkuInBody(String.valueOf(body.get("sku")));
         }
-        Object version = body.get("version");
         StaffProductDto.PatchRequest request = new StaffProductDto.PatchRequest(
                 text(body, "name"),
                 text(body, "brand"),
@@ -66,7 +66,7 @@ public class StaffProductController {
                 uuid(body, "vatRateId"),
                 uuid(body, "categoryId"),
                 text(body, "descriptionHtml"),
-                version == null ? 0 : ((Number) version).intValue());
+                requiredVersion(body));
         return products.patch(productId, request);
     }
 
@@ -107,6 +107,24 @@ public class StaffProductController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unlinkSupplier(@PathVariable UUID productId, @PathVariable UUID supplierId) {
         products.unlinkSupplier(productId, supplierId);
+    }
+
+    private static int requiredVersion(Map<String, Object> body) {
+        Object version = body.get("version");
+        if (version == null) {
+            throw Errors.validation("version is required.");
+        }
+        if (version instanceof Number number) {
+            return number.intValue();
+        }
+        if (version instanceof String text) {
+            try {
+                return Integer.parseInt(text.trim());
+            } catch (NumberFormatException ex) {
+                throw Errors.validation("version must be an integer.");
+            }
+        }
+        throw Errors.validation("version must be an integer.");
     }
 
     private static String text(Map<String, Object> body, String field) {

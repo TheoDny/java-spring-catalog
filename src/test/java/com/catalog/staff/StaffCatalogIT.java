@@ -56,6 +56,24 @@ class StaffCatalogIT extends AbstractPostgresIT {
                 409);
         assertThat(stale.path("error").path("code").asText()).isEqualTo("VERSION_CONFLICT");
 
+        JsonNode missingVersion = http.patchJson(
+                "/api/v1/staff/products/" + product.id(),
+                admin,
+                """
+                        {"name":"No version"}
+                        """,
+                400);
+        assertThat(missingVersion.path("error").path("code").asText()).isEqualTo("VALIDATION");
+
+        JsonNode stringVersion = http.patchJson(
+                "/api/v1/staff/products/" + product.id(),
+                admin,
+                """
+                        {"name":"String version","version":"not-an-int"}
+                        """,
+                400);
+        assertThat(stringVersion.path("error").path("code").asText()).isEqualTo("VALIDATION");
+
         JsonNode listed = http.getJson("/api/v1/staff/products?q=" + product.sku(), admin, 200);
         assertThat(listed.get("items").get(0).get("stockQuantity").asInt()).isEqualTo(1);
     }

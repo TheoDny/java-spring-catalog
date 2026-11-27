@@ -130,7 +130,10 @@ public class CustomerOrderService {
             order.setCancelledBy(actor);
             order.setCancellationMotive(motive);
         }
-        deliveries.findBySaleOrderId(order.getId()).ifPresent(d -> d.setStatus("CANCELLED"));
+        deliveries.findBySaleOrderId(order.getId()).ifPresent(d -> {
+            d.setStatus("CANCELLED");
+            orderWriter.recordDeliveryEvent(d, "CANCELLED", actor);
+        });
         orderWriter.recordEvent(order, SaleOrderStatus.CANCELLED.name(), actor);
         orders.save(order);
         mail.sendQuietly(

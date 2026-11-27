@@ -111,6 +111,7 @@ public class StaffOrderService {
         delivery.setStatus("DELIVERED");
         delivery.setDeliveredBy(actor);
         delivery.setDeliveredAt(Instant.now());
+        orderWriter.recordDeliveryEvent(delivery, "DELIVERED", actor);
         orderWriter.recordEvent(order, SaleOrderStatus.DELIVERED.name(), actor);
         mail.sendQuietly(order.getShopperEmail(), EmailKind.ORDER_DELIVERED, "Delivered", "Delivered " + order.getReference(), order.getReference());
         return views.staffDetail(order, actor);
@@ -164,6 +165,7 @@ public class StaffOrderService {
             delivery.setDispatchedBy(actor);
             delivery.setDispatchedAt(Instant.now());
         }
+        orderWriter.recordDeliveryEvent(delivery, deliveryStatus, actor);
         orderWriter.recordEvent(order, to.name(), actor);
         mail.sendQuietly(order.getShopperEmail(), emailKind, to.name(), to.name() + " " + order.getReference(), order.getReference());
         return views.staffDetail(order, actor);
