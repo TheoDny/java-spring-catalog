@@ -136,6 +136,7 @@ class CheckoutIT extends AbstractPostgresIT {
         String orderId = preorder.get("id").asText();
         JsonNode paid = http.postEmpty("/api/v1/account/orders/" + orderId + "/pay", customer, 200);
         assertThat(paid.get("status").asText()).isEqualTo("PLACED");
+        assertThat(paid.get("delivery").get("timeline").get(0).get("status").asText()).isEqualTo("PENDING");
 
         JsonNode preparing = http.postEmpty("/api/v1/staff/orders/" + orderId + "/start-preparation", admin, 200);
         assertThat(preparing.get("status").asText()).isEqualTo("PREPARING");
@@ -143,6 +144,8 @@ class CheckoutIT extends AbstractPostgresIT {
         assertThat(shipped.get("status").asText()).isEqualTo("SHIPPED");
         JsonNode delivered = http.postEmpty("/api/v1/staff/orders/" + orderId + "/mark-delivered", admin, 200);
         assertThat(delivered.get("status").asText()).isEqualTo("DELIVERED");
+        assertThat(delivered.get("delivery").get("timeline").findValuesAsText("status"))
+                .containsExactly("PENDING", "PREPARING", "IN_TRANSIT", "DELIVERED");
 
         JsonNode past = http.getJson("/api/v1/account/orders?list=PAST", customer, 200);
         assertThat(past.get("items").toString()).contains(orderId);

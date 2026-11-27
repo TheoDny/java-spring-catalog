@@ -24,6 +24,7 @@ public class OrderWriter {
 
     private final SaleOrderRepository orders;
     private final SaleOrderEventRepository events;
+    private final DeliveryEventRepository deliveryEvents;
     private final ReferenceSequences references;
     private final ProductRepository products;
     private final ProductImageRepository productImages;
@@ -32,12 +33,14 @@ public class OrderWriter {
     public OrderWriter(
             SaleOrderRepository orders,
             SaleOrderEventRepository events,
+            DeliveryEventRepository deliveryEvents,
             ReferenceSequences references,
             ProductRepository products,
             ProductImageRepository productImages,
             StockService stock) {
         this.orders = orders;
         this.events = events;
+        this.deliveryEvents = deliveryEvents;
         this.references = references;
         this.products = products;
         this.productImages = productImages;
@@ -100,6 +103,14 @@ public class OrderWriter {
         event.setStatus(status);
         event.setActor(actor);
         events.save(event);
+    }
+
+    public void recordDeliveryEvent(Delivery delivery, String status, Account actor) {
+        DeliveryEvent event = new DeliveryEvent();
+        event.setDelivery(delivery);
+        event.setStatus(status);
+        event.setActor(actor);
+        deliveryEvents.save(event);
     }
 
     private static void copyAddress(SaleOrder order, CheckoutDto.AddressInput address) {

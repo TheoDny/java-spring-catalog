@@ -247,6 +247,7 @@ class DemoCommerceSeeder {
         delivery.setStatus("PREPARING");
         delivery.setPreparingBy(actor);
         delivery.setPreparingAt(now);
+        orders.recordDeliveryEvent(delivery, "PREPARING", actor);
         orders.recordEvent(order, SaleOrderStatus.PREPARING.name(), actor);
         if (target == SaleOrderStatus.PREPARING) {
             return;
@@ -255,6 +256,7 @@ class DemoCommerceSeeder {
         delivery.setStatus("IN_TRANSIT");
         delivery.setDispatchedBy(actor);
         delivery.setDispatchedAt(now);
+        orders.recordDeliveryEvent(delivery, "IN_TRANSIT", actor);
         orders.recordEvent(order, SaleOrderStatus.SHIPPED.name(), actor);
         if (target == SaleOrderStatus.SHIPPED) {
             return;
@@ -263,6 +265,7 @@ class DemoCommerceSeeder {
         delivery.setStatus("DELIVERED");
         delivery.setDeliveredBy(actor);
         delivery.setDeliveredAt(now);
+        orders.recordDeliveryEvent(delivery, "DELIVERED", actor);
         orders.recordEvent(order, SaleOrderStatus.DELIVERED.name(), actor);
     }
 }

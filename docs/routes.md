@@ -1514,7 +1514,7 @@ None.
 }
 ```
 
-`actions` values: `PAY`, `CANCEL_PREORDER`, `CANCEL_PLACED`. `lines` match preview line objects (frozen).
+`actions` values: `PAY`, `CANCEL_PREORDER`, `CANCEL_PLACED`. `lines` match preview line objects (frozen). After pay, `delivery` is `{ "status", "reference", "timeline": [{ "status", "at" }] }` with one entry per delivery status (`PENDING`, `PREPARING`, `IN_TRANSIT`, `DELIVERED`, `CANCELLED`).
 
 #### Errors
 
