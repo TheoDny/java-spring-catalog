@@ -1863,7 +1863,7 @@ Same JSON as `GET /staff/products/{productId}`.
 
 | HTTP | Code | When |
 | --- | --- | --- |
-| `400` | `VALIDATION` | Field rules |
+| `400` | `VALIDATION` | Field rules, missing `version`, or non-integer `version` |
 | `404` | `NOT_FOUND` | Unknown |
 | `409` | `SKU_IMMUTABLE` | SKU included |
 | `409` | `VERSION_CONFLICT` | Stale `version` |
