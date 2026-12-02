@@ -2,6 +2,8 @@ package com.catalog.common.error;
 
 import java.util.Map;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -14,6 +16,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorBody> handleApi(ApiException ex) {
@@ -43,5 +47,15 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorBody> handleDenied(AccessDeniedException ex) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ErrorBody.of(ErrorCode.FORBIDDEN, "Not allowed.", Map.of()));
+    }
+
+    /**
+     * Unhandled failures must not fall through to `/error` (authenticated → SPA sees 401).
+     */
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ErrorBody> handleUnexpected(Exception ex) {
+        log.error("Unhandled server error", ex);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(ErrorBody.of(ErrorCode.INTERNAL, "Unexpected error.", Map.of()));
     }
 }

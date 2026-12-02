@@ -26,4 +26,14 @@ class ErrorEnvelopeTest {
         assertThat(body.error().code()).isEqualTo("EMAIL_TAKEN");
         assertThat(body.error().message()).isEqualTo("Email is already used.");
     }
+
+    @Test
+    void unexpectedExceptionIs500Not401() {
+        GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        var response = handler.handleUnexpected(new NullPointerException("boom"));
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        ErrorBody body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.error().code()).isEqualTo("INTERNAL");
+    }
 }
