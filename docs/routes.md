@@ -2522,7 +2522,9 @@ Same JSON as GET supplier (without requiring `products`).
 | Auth | Employee+ |
 | Content-Type | none |
 
-Same tree as public GET, plus edit fields (`description` 0–32).
+Same tree as public GET, plus edit fields (`description` 0–32) and `productCount`
+(assigned catalog products on that node; parents are `0` because products attach
+only to level-3 leaves).
 
 #### Request body
 
@@ -2530,7 +2532,49 @@ None.
 
 #### Response `200 OK`
 
-Same shape as `GET /categories`.
+Same shape as `GET /categories`, with `version` and `productCount` on each node.
+
+```json
+{
+  "items": [
+    {
+      "id": "018f…",
+      "name": "Grocery",
+      "slug": "grocery",
+      "description": "Food & drink",
+      "level": 1,
+      "parentId": null,
+      "version": 0,
+      "productCount": 0,
+      "children": [
+        {
+          "id": "018f…",
+          "name": "Pantry",
+          "slug": "pantry",
+          "description": "",
+          "level": 2,
+          "parentId": "018f…",
+          "version": 0,
+          "productCount": 0,
+          "children": [
+            {
+              "id": "018f…",
+              "name": "Staples",
+              "slug": "staples",
+              "description": "",
+              "level": 3,
+              "parentId": "018f…",
+              "version": 0,
+              "productCount": 18,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
 
 #### Errors
 

@@ -87,7 +87,8 @@ Empty linked-product list is a required empty state (§21 **no linked supplier**
 
 ### GET (Employee+)
 
-Full tree for product form and category admin.
+Full tree for product form and category admin. Each node includes `productCount`
+(assigned products; only level-3 leaves are non-zero).
 
 ### POST (Manager+)
 

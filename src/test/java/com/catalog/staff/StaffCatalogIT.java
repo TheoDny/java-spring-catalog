@@ -155,6 +155,32 @@ class StaffCatalogIT extends AbstractPostgresIT {
     }
 
     @Test
+    void staffCategoryTreeIncludesLeafProductCount() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 0);
+        JsonNode tree = http.getJson("/api/v1/staff/categories", admin, 200);
+        JsonNode leaf = findCategory(tree.get("items"), product.categoryId().toString());
+        assertThat(leaf).isNotNull();
+        assertThat(leaf.get("productCount").asInt()).isEqualTo(1);
+    }
+
+    private static JsonNode findCategory(JsonNode nodes, String id) {
+        if (nodes == null || !nodes.isArray()) {
+            return null;
+        }
+        for (JsonNode node : nodes) {
+            if (id.equals(node.path("id").asText())) {
+                return node;
+            }
+            JsonNode nested = findCategory(node.get("children"), id);
+            if (nested != null) {
+                return nested;
+            }
+        }
+        return null;
+    }
+
+    @Test
     void vatListIncludesCreatedRate() throws Exception {
         Cookie admin = http.loginAdmin();
         String name = "VAT-list-" + Long.toHexString(System.nanoTime());

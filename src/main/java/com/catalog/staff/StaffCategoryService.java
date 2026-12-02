@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -31,7 +32,11 @@ public class StaffCategoryService {
     public Map<String, Object> list() {
         SecurityHelper.requireEmployeePlus();
         List<Category> all = categories.findAllByOrderByLevelAscNameAsc();
-        return Map.of("items", buildTree(all, null));
+        Map<UUID, Long> productCounts = products.countGroupedByCategoryId().stream()
+                .collect(Collectors.toMap(
+                        ProductRepository.CategoryProductCount::getCategoryId,
+                        ProductRepository.CategoryProductCount::getProductCount));
+        return Map.of("items", buildTree(all, null, productCounts));
     }
 
     @Transactional
@@ -95,7 +100,8 @@ public class StaffCategoryService {
         categories.delete(category);
     }
 
-    private List<Map<String, Object>> buildTree(List<Category> all, UUID parentId) {
+    /** Nested staff tree; `productCount` is assigned products on that node (leaves only in practice). */
+    private List<Map<String, Object>> buildTree(List<Category> all, UUID parentId, Map<UUID, Long> productCounts) {
         return all.stream()
                 .filter(c -> parentId == null
                         ? c.getParent() == null
@@ -109,7 +115,8 @@ public class StaffCategoryService {
                     map.put("level", c.getLevel());
                     map.put("parentId", c.getParent() == null ? null : c.getParent().getId());
                     map.put("version", c.getVersion());
-                    map.put("children", buildTree(all, c.getId()));
+                    map.put("productCount", productCounts.getOrDefault(c.getId(), 0L));
+                    map.put("children", buildTree(all, c.getId(), productCounts));
                     return map;
                 })
                 .toList();
