@@ -1,5 +1,6 @@
 package com.catalog.staff;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -91,18 +92,23 @@ public class StaffSupplierService {
     }
 
     private Map<String, Object> summary(Supplier supplier) {
-        return Map.of(
-                "id", supplier.getId(),
-                "name", supplier.getName(),
-                "updatedAt", supplier.getUpdatedAt());
+        Map<String, Object> map = new HashMap<>();
+        map.put("id", supplier.getId());
+        map.put("name", supplier.getName());
+        map.put("description", supplier.getDescription());
+        map.put("updatedAt", supplier.getUpdatedAt());
+        map.put("productCount", links.countByIdSupplierId(supplier.getId()));
+        return map;
     }
 
     private Map<String, Object> detail(Supplier supplier) {
-        return Map.of(
-                "id", supplier.getId(),
-                "name", supplier.getName(),
-                "description", supplier.getDescription(),
-                "version", supplier.getVersion());
+        Map<String, Object> map = new HashMap<>();
+        map.put("id", supplier.getId());
+        map.put("name", supplier.getName());
+        map.put("description", supplier.getDescription());
+        map.put("version", supplier.getVersion());
+        map.put("updatedAt", supplier.getUpdatedAt());
+        return map;
     }
 
     private static void validate(String name, String description) {

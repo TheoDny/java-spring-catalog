@@ -19,4 +19,6 @@ public interface ProductSupplierRepository extends JpaRepository<ProductSupplier
     List<ProductSupplier> findByProductId(UUID productId);
 
     long countByIdProductId(UUID productId);
+
+    long countByIdSupplierId(UUID supplierId);
 }
