@@ -177,6 +177,10 @@ public class RestockOrder {
         return createdAt;
     }
 
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+
     public List<RestockLine> getLines() {
         return lines;
     }
