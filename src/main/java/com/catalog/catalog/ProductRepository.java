@@ -1,5 +1,6 @@
 package com.catalog.catalog;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -16,4 +17,14 @@ public interface ProductRepository extends JpaRepository<Product, UUID>, JpaSpec
     boolean existsByCategoryId(UUID categoryId);
 
     long countByVatRateId(UUID vatRateId);
+
+    /** Assigned-product totals keyed by leaf `categoryId` (one query for the staff tree). */
+    @Query("select p.category.id as categoryId, count(p.id) as productCount from Product p group by p.category.id")
+    List<CategoryProductCount> countGroupedByCategoryId();
+
+    interface CategoryProductCount {
+        UUID getCategoryId();
+
+        long getProductCount();
+    }
 }
