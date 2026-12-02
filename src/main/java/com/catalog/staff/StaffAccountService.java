@@ -26,7 +26,10 @@ public class StaffAccountService {
     @Transactional(readOnly = true)
     public Map<String, Object> list(String q) {
         SecurityHelper.requireAdmin();
-        List<Map<String, Object>> items = accounts.searchStaff(q).stream().map(this::row).toList();
+        // Hibernate binds a missing `q` as null; PostgreSQL then types `'%'||?||'%'` as bytea
+        // and `lower(bytea)` fails. Empty string keeps the LIKE as text (`%%` = match all).
+        String term = q == null ? "" : q;
+        List<Map<String, Object>> items = accounts.searchStaff(term).stream().map(this::row).toList();
         return Map.of("items", items);
     }
 
