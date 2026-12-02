@@ -13,6 +13,8 @@ public interface CategoryRepository extends JpaRepository<Category, UUID> {
     Optional<Category> findBySlug(String slug);
 
     List<Category> findAllByOrderByLevelAscNameAsc();
+    
+    List<Category> findAllByLevelOrderByNameAsc(int level);
 
     boolean existsByParentId(UUID parentId);
 
