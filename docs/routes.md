@@ -839,7 +839,7 @@ None typical.
 | Auth | Optional |
 | Content-Type | none |
 
-Page size **24**. Brand facets ignore the `brand` query but keep the other filters. Facets never expose exact stock.
+Page size **27**. Brand facets ignore the `brand` query but keep the other filters. Facets never expose exact stock.
 
 #### Query
 

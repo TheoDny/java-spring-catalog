@@ -20,6 +20,7 @@ import com.catalog.catalog.CategoryRepository;
 import com.catalog.catalog.Product;
 import com.catalog.catalog.ProductImageRepository;
 import com.catalog.catalog.ProductRepository;
+import com.catalog.common.api.CatalogPageResponse;
 import com.catalog.common.api.PageResponse;
 import com.catalog.common.api.Pagination;
 import com.catalog.common.error.Errors;
@@ -28,12 +29,18 @@ import com.catalog.homepage.HomepageSelectionRepository;
 import com.catalog.homepage.HomepageSettingsRepository;
 import com.catalog.storage.ImageStorageService;
 
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.Tuple;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Path;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 
 @Service
 public class StorefrontService {
 
-    private static final int PAGE_SIZE = 24;
+    private static final int PAGE_SIZE = 27;
 
     private final CategoryRepository categories;
     private final ProductRepository products;
@@ -42,6 +49,7 @@ public class StorefrontService {
     private final HomepageSettingsRepository homepageSettings;
     private final HomepageCarouselRepository homepageCarousel;
     private final HomepageSelectionRepository homepageSelections;
+    private final EntityManager entityManager;
 
     public StorefrontService(
             CategoryRepository categories,
@@ -50,7 +58,8 @@ public class StorefrontService {
             ImageStorageService images,
             HomepageSettingsRepository homepageSettings,
             HomepageCarouselRepository homepageCarousel,
-            HomepageSelectionRepository homepageSelections) {
+            HomepageSelectionRepository homepageSelections,
+            EntityManager entityManager) {
         this.categories = categories;
         this.products = products;
         this.productImages = productImages;
@@ -58,6 +67,7 @@ public class StorefrontService {
         this.homepageSettings = homepageSettings;
         this.homepageCarousel = homepageCarousel;
         this.homepageSelections = homepageSelections;
+        this.entityManager = entityManager;
     }
 
     @Transactional(readOnly = true)
@@ -88,8 +98,12 @@ public class StorefrontService {
         return Map.of("items", buildTree(all, null));
     }
 
+    /**
+     * One page of published products (max {@value #PAGE_SIZE}) plus brand facets for the
+     * same filters except {@code brand} itself, so the shopper can still pick other brands.
+     */
     @Transactional(readOnly = true)
-    public PageResponse<Map<String, Object>> searchProducts(
+    public CatalogPageResponse searchProducts(
             String q,
             List<String> categorySlugs,
             List<String> brands,
@@ -98,14 +112,25 @@ public class StorefrontService {
             BigDecimal priceMax,
             String sort,
             int page) {
-        Specification<Product> spec = publishedSpec(q, categorySlugs, brands, availability, priceMin, priceMax, sort);
+        List<UUID> categoryIds = matchingCategoryIds(categorySlugs);
+        Specification<Product> spec =
+                publishedSpec(q, categoryIds, brands, availability, priceMin, priceMax, sort);
+        Specification<Product> facetSpec =
+                publishedSpec(q, categoryIds, List.of(), availability, priceMin, priceMax, sort);
         Page<Product> result = products.findAll(spec, Pagination.page(page, PAGE_SIZE, sortOrder(sort)));
         int effective = Pagination.effectivePage(page, result.getTotalPages());
         if (effective != page) {
             result = products.findAll(spec, Pagination.page(effective, PAGE_SIZE, sortOrder(sort)));
         }
         List<Map<String, Object>> items = result.getContent().stream().map(this::summary).toList();
-        return Pagination.of(effective, PAGE_SIZE, result.getTotalElements(), items);
+        PageResponse<Map<String, Object>> pageBody =
+                Pagination.of(effective, PAGE_SIZE, result.getTotalElements(), items);
+        return new CatalogPageResponse(
+                pageBody.page(),
+                pageBody.pageCount(),
+                pageBody.totalItems(),
+                pageBody.items(),
+                Map.of("brands", brandFacets(facetSpec)));
     }
 
     @Transactional(readOnly = true)
@@ -127,7 +152,7 @@ public class StorefrontService {
 
     private Specification<Product> publishedSpec(
             String q,
-            List<String> categorySlugs,
+            List<UUID> categoryIds,
             List<String> brands,
             String availability,
             BigDecimal priceMin,
@@ -139,7 +164,6 @@ public class StorefrontService {
         if (availability != null && !availability.equals("IN_STOCK")) {
             throw Errors.validation("Invalid availability.");
         }
-        List<UUID> categoryIds = matchingCategoryIds(categorySlugs);
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isTrue(root.get("published")));
@@ -151,10 +175,10 @@ public class StorefrontService {
                         cb.like(cb.lower(root.get("descriptionPlain")), pattern)));
             }
             if (!categoryIds.isEmpty()) {
-                predicates.add(root.get("category").get("id").in(categoryIds));
+                predicates.add(inValues(cb, root.get("category").get("id"), categoryIds));
             }
             if (brands != null && !brands.isEmpty()) {
-                predicates.add(root.get("brand").in(brands));
+                predicates.add(inValues(cb, root.get("brand"), brands));
             }
             if ("IN_STOCK".equals(availability)) {
                 predicates.add(cb.greaterThan(root.get("stockQuantity"), 0));
@@ -167,6 +191,41 @@ public class StorefrontService {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
+    }
+
+    /** Brand names among published products matching every filter except {@code brand}. */
+    private List<Map<String, Object>> brandFacets(Specification<Product> spec) {
+        CriteriaBuilder cb = entityManager.getCriteriaBuilder();
+        CriteriaQuery<Tuple> query = cb.createTupleQuery();
+        Root<Product> root = query.from(Product.class);
+        Path<String> brand = root.get("brand");
+        query.select(cb.tuple(brand, cb.count(root.get("id"))));
+        Predicate predicate = spec.toPredicate(root, query, cb);
+        if (predicate != null) {
+            query.where(predicate);
+        }
+        query.groupBy(brand);
+        query.orderBy(cb.asc(brand));
+        List<Map<String, Object>> brands = new ArrayList<>();
+        for (Tuple row : entityManager.createQuery(query).getResultList()) {
+            Object value = row.get(0);
+            if (value == null) {
+                continue;
+            }
+            Map<String, Object> facet = new HashMap<>();
+            facet.put("value", value);
+            facet.put("count", row.get(1));
+            brands.add(facet);
+        }
+        return brands;
+    }
+
+    private static Predicate inValues(CriteriaBuilder cb, Path<?> path, List<?> values) {
+        CriteriaBuilder.In<Object> in = cb.in(path);
+        for (Object value : values) {
+            in.value(value);
+        }
+        return in;
     }
 
     /** Union of each selected node plus its descendants (products live on level-3 leaves). */

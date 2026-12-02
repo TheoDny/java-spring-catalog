@@ -62,6 +62,7 @@ class StorefrontIT extends AbstractPostgresIT {
 
         JsonNode search = http.getJson("/api/v1/catalog/products?q=" + low.name(), null, 200);
         assertThat(search.get("items").toString()).contains(low.id().toString());
+        assertThat(search.get("facets").get("brands").toString()).contains("North Field");
         http.getJson("/api/v1/catalog/products?sort=NOT_A_SORT", null, 400);
     }
 
@@ -140,6 +141,15 @@ class StorefrontIT extends AbstractPostgresIT {
                 null,
                 200);
         assertThat(both.get("items").toString()).contains(inA.id().toString(), inB.id().toString());
+        assertThat(both.get("totalItems").asInt()).isEqualTo(2);
+        assertThat(both.get("items").size()).isLessThanOrEqualTo(27);
+        assertThat(both.get("facets").get("brands")).isNotEmpty();
+        JsonNode commaJoined = http.getJson(
+                "/api/v1/catalog/products?category=" + leafA.get("slug").asText()
+                        + "," + leafB.get("slug").asText(),
+                null,
+                200);
+        assertThat(commaJoined.get("totalItems").asInt()).isEqualTo(2);
     }
 
     private SellableProduct publish(Cookie admin, String vatId, String categoryId, String name) throws Exception {
