@@ -3,8 +3,10 @@ package com.catalog.storefront;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import org.springframework.data.domain.Page;
@@ -67,9 +69,8 @@ public class StorefrontService {
                         "imageUrl", images.publicUrl(item.getMedia()),
                         "href", item.getHref()))
                 .toList());
-        map.put("topLevelCategories", categories.findAllByOrderByLevelAscNameAsc().stream()
-                .filter(c -> c.getLevel() == 1)
-                .map(this::categoryBrief)
+        map.put("topLevelCategories", categories.findAllByLevelOrderByNameAsc(1).stream()
+                .map(this::categorySummary)
                 .toList());
         String description = homepageSettings.findById(true).map(s -> s.getSelectionsDescription()).orElse("");
         List<Map<String, Object>> selectionProducts = homepageSelections.findAllByOrderBySortOrderAsc().stream()
@@ -90,14 +91,14 @@ public class StorefrontService {
     @Transactional(readOnly = true)
     public PageResponse<Map<String, Object>> searchProducts(
             String q,
-            String categorySlug,
+            List<String> categorySlugs,
             List<String> brands,
             String availability,
             BigDecimal priceMin,
             BigDecimal priceMax,
             String sort,
             int page) {
-        Specification<Product> spec = publishedSpec(q, categorySlug, brands, availability, priceMin, priceMax, sort);
+        Specification<Product> spec = publishedSpec(q, categorySlugs, brands, availability, priceMin, priceMax, sort);
         Page<Product> result = products.findAll(spec, Pagination.page(page, PAGE_SIZE, sortOrder(sort)));
         int effective = Pagination.effectivePage(page, result.getTotalPages());
         if (effective != page) {
@@ -126,7 +127,7 @@ public class StorefrontService {
 
     private Specification<Product> publishedSpec(
             String q,
-            String categorySlug,
+            List<String> categorySlugs,
             List<String> brands,
             String availability,
             BigDecimal priceMin,
@@ -138,6 +139,7 @@ public class StorefrontService {
         if (availability != null && !availability.equals("IN_STOCK")) {
             throw Errors.validation("Invalid availability.");
         }
+        List<UUID> categoryIds = matchingCategoryIds(categorySlugs);
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isTrue(root.get("published")));
@@ -148,11 +150,8 @@ public class StorefrontService {
                         cb.like(cb.lower(root.get("brand")), pattern),
                         cb.like(cb.lower(root.get("descriptionPlain")), pattern)));
             }
-            if (categorySlug != null && !categorySlug.isBlank()) {
-                Category category = categories.findBySlug(categorySlug).orElse(null);
-                if (category != null) {
-                    predicates.add(cb.equal(root.get("category").get("id"), category.getId()));
-                }
+            if (!categoryIds.isEmpty()) {
+                predicates.add(root.get("category").get("id").in(categoryIds));
             }
             if (brands != null && !brands.isEmpty()) {
                 predicates.add(root.get("brand").in(brands));
@@ -168,6 +167,37 @@ public class StorefrontService {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
+    }
+
+    /** Union of each selected node plus its descendants (products live on level-3 leaves). */
+    private List<UUID> matchingCategoryIds(List<String> categorySlugs) {
+        if (categorySlugs == null || categorySlugs.isEmpty()) {
+            return List.of();
+        }
+        List<Category> all = categories.findAllByOrderByLevelAscNameAsc();
+        Set<UUID> ids = new LinkedHashSet<>();
+        for (String slug : categorySlugs) {
+            if (slug == null || slug.isBlank()) {
+                continue;
+            }
+            Category category = categories.findBySlug(slug.trim()).orElse(null);
+            if (category == null) {
+                continue;
+            }
+            List<UUID> branch = new ArrayList<>();
+            collectDescendantIds(category.getId(), all, branch);
+            ids.addAll(branch);
+        }
+        return new ArrayList<>(ids);
+    }
+
+    private void collectDescendantIds(UUID id, List<Category> all, List<UUID> ids) {
+        ids.add(id);
+        for (Category child : all) {
+            if (child.getParent() != null && id.equals(child.getParent().getId())) {
+                collectDescendantIds(child.getId(), all, ids);
+            }
+        }
     }
 
     private Sort sortOrder(String sort) {
@@ -197,6 +227,10 @@ public class StorefrontService {
 
     private Map<String, Object> categoryBrief(Category category) {
         return Map.of("id", category.getId(), "name", category.getName(), "slug", category.getSlug());
+    }
+    
+    private Map<String, Object> categorySummary(Category category) {
+        return Map.of("id", category.getId(), "name", category.getName(),"description", category.getDescription(), "slug", category.getSlug());
     }
 
     private List<Map<String, Object>> buildTree(List<Category> all, UUID parentId) {

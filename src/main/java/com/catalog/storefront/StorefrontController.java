@@ -34,7 +34,7 @@ public class StorefrontController {
     @GetMapping("/catalog/products")
     public PageResponse<Map<String, Object>> catalogProducts(
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) String category,
+            @RequestParam(required = false) List<String> category,
             @RequestParam(required = false) List<String> brand,
             @RequestParam(required = false) String availability,
             @RequestParam(required = false) java.math.BigDecimal priceMin,
