@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.catalog.support.AbstractPostgresIT;
@@ -110,6 +112,39 @@ class StaffCatalogIT extends AbstractPostgresIT {
                 200);
         assertThat(movements.get("totalItems").asInt()).isGreaterThanOrEqualTo(1);
         assertThat(movements.get("items").get(0).toString()).contains("RESTOCK");
+    }
+
+    @Test
+    void reorderProductImagesPutsPermutation() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 0);
+        http.postMultipart(
+                "/api/v1/staff/products/" + product.id() + "/images",
+                admin,
+                new MockMultipartFile("file", "q.png", MediaType.IMAGE_PNG_VALUE, CatalogFixtures.png()),
+                201);
+        JsonNode detail = http.getJson("/api/v1/staff/products/" + product.id(), admin, 200);
+        JsonNode images = detail.get("images");
+        assertThat(images.size()).isEqualTo(2);
+        String first = images.get(0).get("id").asText();
+        String second = images.get(1).get("id").asText();
+        JsonNode reordered = http.putJson(
+                "/api/v1/staff/products/" + product.id() + "/images/order",
+                admin,
+                """
+                        {"imageIds":["%s","%s"]}
+                        """.formatted(second, first),
+                200);
+        assertThat(reordered.get("images").get(0).get("id").asText()).isEqualTo(second);
+        assertThat(reordered.get("images").get(0).get("sortOrder").asInt()).isEqualTo(0);
+        JsonNode invalid = http.putJson(
+                "/api/v1/staff/products/" + product.id() + "/images/order",
+                admin,
+                """
+                        {"imageIds":["%s"]}
+                        """.formatted(first),
+                400);
+        assertThat(invalid.path("error").path("code").asText()).isEqualTo("VALIDATION");
     }
 
     @Test
