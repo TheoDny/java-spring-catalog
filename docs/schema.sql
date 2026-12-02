@@ -200,7 +200,7 @@ CREATE TABLE product_images (
     product_id uuid NOT NULL REFERENCES products (id) ON DELETE RESTRICT,
     media_id uuid NOT NULL REFERENCES media (id) ON DELETE RESTRICT,
     sort_order smallint NOT NULL CHECK (sort_order BETWEEN 0 AND 2),
-    UNIQUE (product_id, sort_order)
+    UNIQUE (product_id, sort_order) DEFERRABLE INITIALLY DEFERRED
 );
 
 CREATE TABLE suppliers (

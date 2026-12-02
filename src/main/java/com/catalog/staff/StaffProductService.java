@@ -204,28 +204,30 @@ public class StaffProductService {
         SecurityHelper.requireEmployeePlus();
         products.findById(productId).orElseThrow(Errors::notFound);
         List<ProductImage> current = productImages.findByProductIdOrderBySortOrderAsc(productId);
-        if (request.imageIds().size() != current.size()) {
+        List<UUID> imageIds = request == null ? null : request.imageIds();
+        if (imageIds == null || imageIds.size() != current.size()) {
             throw Errors.validation("Invalid image order.");
         }
         Set<UUID> expected = new HashSet<>();
         current.forEach(img -> expected.add(img.getId()));
-        if (!expected.equals(new HashSet<>(request.imageIds()))) {
+        if (!expected.equals(new HashSet<>(imageIds))) {
             throw Errors.validation("Invalid image order.");
         }
         Map<UUID, ProductImage> byId = new HashMap<>();
         current.forEach(img -> byId.put(img.getId(), img));
+        List<Map<String, Object>> out = new ArrayList<>();
         short order = 0;
-        for (UUID id : request.imageIds()) {
+        for (UUID id : imageIds) {
             ProductImage image = byId.get(id);
+            if (image == null) {
+                throw Errors.validation("Invalid image order.");
+            }
             image.setSortOrder(order++);
+            out.add(imageRow(image));
         }
-        List<Map<String, Object>> out = productImages.findByProductIdOrderBySortOrderAsc(productId).stream()
-                .map(img -> Map.<String, Object>of(
-                        "id", img.getId(),
-                        "url", images.publicUrl(img.getMedia()),
-                        "sortOrder", img.getSortOrder()))
-                .toList();
-        return Map.of("images", out);
+        Map<String, Object> body = new HashMap<>();
+        body.put("images", out);
+        return body;
     }
 
     @Transactional
@@ -357,10 +359,7 @@ public class StaffProductService {
 
     private Map<String, Object> detail(Product product) {
         List<Map<String, Object>> imageRows = productImages.findByProductIdOrderBySortOrderAsc(product.getId()).stream()
-                .map(img -> Map.<String, Object>of(
-                        "id", img.getId(),
-                        "url", images.publicUrl(img.getMedia()),
-                        "sortOrder", img.getSortOrder()))
+                .map(this::imageRow)
                 .toList();
         List<Map<String, Object>> supplierRows = productSuppliers.findByProductId(product.getId()).stream()
                 .map(link -> suppliers.findById(link.getId().getSupplierId()).orElseThrow(Errors::notFound))
@@ -384,6 +383,15 @@ public class StaffProductService {
         map.put("createdAt", product.getCreatedAt());
         map.put("updatedAt", product.getUpdatedAt());
         return map;
+    }
+
+    /** HashMap so a null public URL cannot NPE the way `Map.of` does (500 then 401 via `/error`). */
+    private Map<String, Object> imageRow(ProductImage img) {
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", img.getId());
+        row.put("url", images.publicUrl(img.getMedia()));
+        row.put("sortOrder", img.getSortOrder());
+        return row;
     }
 
     private static String categoryPathLabel(Category leaf) {
