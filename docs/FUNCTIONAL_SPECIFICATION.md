@@ -586,7 +586,7 @@ Price sorting uses current TTC price.
 ### 6.5 Pagination
 
 - The catalog is paginated.
-- Each page contains 24 products.
+- Each page contains 27 products.
 - The shopper can move to previous, next, first, last, or a displayed page number.
 - The current search, filters, and sort remain applied while changing page.
 - If catalog changes make the current page invalid, the last valid page is shown.

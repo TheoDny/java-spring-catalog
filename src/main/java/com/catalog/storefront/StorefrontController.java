@@ -1,6 +1,5 @@
 package com.catalog.storefront;
 
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.web.bind.annotation.GetMapping;
@@ -9,7 +8,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.catalog.common.api.PageResponse;
+import com.catalog.common.api.CatalogPageResponse;
 
 @RestController
 @RequestMapping("/api/v1")
@@ -32,16 +31,24 @@ public class StorefrontController {
     }
 
     @GetMapping("/catalog/products")
-    public PageResponse<Map<String, Object>> catalogProducts(
+    public CatalogPageResponse catalogProducts(
             @RequestParam(required = false) String q,
-            @RequestParam(required = false) List<String> category,
-            @RequestParam(required = false) List<String> brand,
+            @RequestParam(name = "category", required = false) String[] category,
+            @RequestParam(name = "brand", required = false) String[] brand,
             @RequestParam(required = false) String availability,
             @RequestParam(required = false) java.math.BigDecimal priceMin,
             @RequestParam(required = false) java.math.BigDecimal priceMax,
             @RequestParam(required = false, defaultValue = "NAME_ASC") String sort,
             @RequestParam(defaultValue = "1") int page) {
-        return storefrontService.searchProducts(q, category, brand, availability, priceMin, priceMax, sort, page);
+        return storefrontService.searchProducts(
+                q,
+                RepeatableQuery.tokens(category),
+                RepeatableQuery.tokens(brand),
+                availability,
+                priceMin,
+                priceMax,
+                sort,
+                page);
     }
 
     @GetMapping("/catalog/products/{productId}")
