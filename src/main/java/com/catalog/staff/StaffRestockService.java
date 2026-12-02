@@ -100,7 +100,7 @@ public class StaffRestockService {
         order.setSupplierName(supplier.getName());
         order.setStatus(RestockStatus.DRAFT);
         order.setCreatedBy(creator);
-        return detail(restocks.save(order));
+        return written(restocks.save(order));
     }
 
     @Transactional
@@ -135,7 +135,7 @@ public class StaffRestockService {
             }
             order.getLines().add(entity);
         }
-        return detail(order);
+        return written(order);
     }
 
     @Transactional
@@ -158,7 +158,7 @@ public class StaffRestockService {
         order.setStatus(RestockStatus.SENT);
         order.setSentBy(sender);
         order.setSentAt(Instant.now());
-        return detail(order);
+        return written(order);
     }
 
     @Transactional
@@ -200,7 +200,7 @@ public class StaffRestockService {
         }
         order.setDecidedBy(actor);
         order.setDecidedAt(Instant.now());
-        return detail(order);
+        return written(order);
     }
 
     private RestockOrder restock(UUID id) {
@@ -239,6 +239,11 @@ public class StaffRestockService {
                 "createdAt", order.getCreatedAt());
     }
 
+    private Map<String, Object> written(RestockOrder order) {
+        restocks.flush();
+        return detail(order);
+    }
+
     private Map<String, Object> detail(RestockOrder order) {
         List<Map<String, Object>> lines = order.getLines().stream()
                 .sorted((a, b) -> Short.compare(a.getSortOrder(), b.getSortOrder()))
@@ -266,6 +271,8 @@ public class StaffRestockService {
         map.put("sentAt", order.getSentAt());
         map.put("decidedAt", order.getDecidedAt());
         map.put("version", order.getVersion());
+        map.put("createdAt", order.getCreatedAt());
+        map.put("updatedAt", order.getUpdatedAt());
         map.put("lines", lines);
         return map;
     }
