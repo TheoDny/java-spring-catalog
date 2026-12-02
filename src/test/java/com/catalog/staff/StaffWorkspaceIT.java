@@ -78,6 +78,14 @@ class StaffWorkspaceIT extends AbstractPostgresIT {
     }
 
     @Test
+    void adminListsStaffAccountsWithoutQuery() throws Exception {
+        Cookie admin = http.loginAdmin();
+        JsonNode body = http.getJson("/api/v1/staff/accounts", admin, 200);
+        assertThat(body.path("items").isArray()).isTrue();
+        assertThat(body.path("items")).isNotEmpty();
+    }
+
+    @Test
     void pendingInvitationCannotBeDuplicated() throws Exception {
         Cookie admin = http.loginAdmin();
         String email = ItClient.uniqueEmail("pending");
