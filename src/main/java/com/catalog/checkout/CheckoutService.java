@@ -21,12 +21,14 @@ import com.catalog.common.error.Errors;
 import com.catalog.identity.Account;
 import com.catalog.identity.AccountRepository;
 import com.catalog.identity.AccountRole;
+import com.catalog.config.AppProperties;
 import com.catalog.identity.CatalogPrincipal;
 import com.catalog.identity.TokenHasher;
+import com.catalog.mail.EmailKind;
+import com.catalog.mail.MailService;
 import com.catalog.order.OrderWriter;
 import com.catalog.order.SaleOrder;
 import com.catalog.order.SaleOrderRepository;
-import com.catalog.order.SaleOrderStatus;
 import com.catalog.order.ShopperType;
 import com.catalog.order.OrderCancellationService;
 import com.catalog.order.OrderViewService;
@@ -43,6 +45,8 @@ public class CheckoutService {
     private final OrderViewService orderViews;
     private final CartRepository carts;
     private final OrderCancellationService cancellation;
+    private final MailService mail;
+    private final AppProperties properties;
 
     public CheckoutService(
             CheckoutLineBuilder lineBuilder,
@@ -53,7 +57,9 @@ public class CheckoutService {
             TokenHasher tokenHasher,
             OrderViewService orderViews,
             CartRepository carts,
-            OrderCancellationService cancellation) {
+            OrderCancellationService cancellation,
+            MailService mail,
+            AppProperties properties) {
         this.lineBuilder = lineBuilder;
         this.addresses = addresses;
         this.accounts = accounts;
@@ -63,6 +69,8 @@ public class CheckoutService {
         this.orderViews = orderViews;
         this.carts = carts;
         this.cancellation = cancellation;
+        this.mail = mail;
+        this.properties = properties;
     }
 
     @Transactional(readOnly = true)
@@ -132,6 +140,8 @@ public class CheckoutService {
                 }
             });
         }
+
+        sendPreorderCreatedMail(order, unpaidSecret);
 
         Map<String, Object> body = orderViews.shopperDetail(order, resolved.customer(), true);
         return new CheckoutDto.PreorderResponse(body, unpaidSecret);
@@ -231,6 +241,21 @@ public class CheckoutService {
         map.put("postalCode", address.postalCode());
         map.put("country", address.country() == null ? "FR" : address.country());
         return map;
+    }
+
+    private void sendPreorderCreatedMail(SaleOrder order, String unpaidSecret) {
+        String payUrl;
+        if (unpaidSecret != null) {
+            payUrl = properties.publicBaseUrl() + "/preorders/" + unpaidSecret;
+        } else {
+            payUrl = properties.publicBaseUrl() + "/account/orders/" + order.getId();
+        }
+        mail.sendQuietly(
+                order.getShopperEmail(),
+                EmailKind.ORDER_PREORDER,
+                "Preorder " + order.getReference(),
+                "Your preorder is reserved. Pay or cancel at " + payUrl,
+                order.getReference());
     }
 
     private void deletePreorder(SaleOrder order) {

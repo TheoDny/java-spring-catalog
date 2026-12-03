@@ -7,6 +7,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.catalog.mail.EmailKind;
+import com.catalog.mail.OutboundEmail;
+import com.catalog.mail.OutboundEmailRepository;
 import com.catalog.support.AbstractPostgresIT;
 import com.catalog.support.CatalogFixtures;
 import com.catalog.support.CatalogFixtures.SellableProduct;
@@ -23,6 +26,9 @@ class CheckoutIT extends AbstractPostgresIT {
 
     @Autowired
     private ObjectMapper mapper;
+
+    @Autowired
+    private OutboundEmailRepository emails;
 
     private ItClient http;
     private CatalogFixtures fixtures;
@@ -48,6 +54,9 @@ class CheckoutIT extends AbstractPostgresIT {
         assertThat(preorder.get("status").asText()).isEqualTo("PREORDER");
         String unpaid = preorder.get("unpaidToken").asText();
         assertThat(unpaid).isNotBlank();
+        OutboundEmail preorderMail = latestMail(email, EmailKind.ORDER_PREORDER);
+        assertThat(preorderMail.getSaleOrderReference()).isEqualTo(preorder.get("reference").asText());
+        assertThat(preorderMail.getBody()).contains("/preorders/" + unpaid);
 
         JsonNode unpaidView = http.getJson("/api/v1/preorders/unpaid/" + unpaid, null, 200);
         assertThat(unpaidView.get("status").asText()).isEqualTo("PREORDER");
@@ -100,7 +109,8 @@ class CheckoutIT extends AbstractPostgresIT {
     void customerPreorderPayAndStaffFulfillment() throws Exception {
         Cookie admin = http.loginAdmin();
         SellableProduct product = fixtures.publishedProduct(admin, 3);
-        Cookie customer = http.register(ItClient.uniqueEmail("shopper"), "Password1!");
+        String shopperEmail = ItClient.uniqueEmail("shopper");
+        Cookie customer = http.register(shopperEmail, "Password1!");
         JsonNode address = http.postJson(
                 "/api/v1/account/addresses",
                 customer,
@@ -134,6 +144,8 @@ class CheckoutIT extends AbstractPostgresIT {
                         """.formatted(product.id(), address.get("id").asText()),
                 201);
         String orderId = preorder.get("id").asText();
+        OutboundEmail preorderMail = latestMail(shopperEmail, EmailKind.ORDER_PREORDER);
+        assertThat(preorderMail.getBody()).contains("/account/orders/" + orderId);
         JsonNode paid = http.postEmpty("/api/v1/account/orders/" + orderId + "/pay", customer, 200);
         assertThat(paid.get("status").asText()).isEqualTo("PLACED");
         assertThat(paid.get("delivery").get("timeline").get(0).get("status").asText()).isEqualTo("PENDING");
@@ -207,5 +219,13 @@ class CheckoutIT extends AbstractPostgresIT {
                 200);
         assertThat(preview.get("canConfirm").asBoolean()).isFalse();
         assertThat(preview.get("blockReason").asText()).isEqualTo("STAFF_CANNOT_ORDER");
+    }
+
+    private OutboundEmail latestMail(String to, EmailKind kind) {
+        return emails.findAll().stream()
+                .filter(e -> to.equalsIgnoreCase(e.getToEmail()))
+                .filter(e -> e.getKind() == kind)
+                .reduce((a, b) -> b)
+                .orElseThrow();
     }
 }

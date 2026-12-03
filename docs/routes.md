@@ -1411,7 +1411,7 @@ Staff: `"canConfirm": false, "blockReason": "STAFF_CANNOT_ORDER"`.
 | Auth | Optional |
 | Content-Type | `application/json` |
 
-Indivisible §10.3. No `PREORDER` email. Failure retains no order, movement, or cart removal. Guest `unpaidToken` is returned **once**.
+Indivisible §10.3. Persists `ORDER_PREORDER` mail (Guest unpaid-access link; Customer pending-order URL). Failure retains no order, movement, or cart removal. Guest `unpaidToken` is returned **once**. SMTP failure does not roll back the `PREORDER`.
 
 #### Request body
 

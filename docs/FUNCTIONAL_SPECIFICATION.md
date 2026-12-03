@@ -810,12 +810,12 @@ If any step fails, no order, stock movement, or cart removal is retained.
 
 ### 10.4 After Guest confirmation
 
-Because no email is sent for `PREORDER`:
+A simulated `PREORDER` email is sent with the unpaid-access link (`/preorders/:token`):
 
 - the confirmation page is the pending-`PREORDER` URL;
 - the browser keeps access to that URL on the current device;
-- the Guest can pay or cancel from that page;
-- losing the URL before payment means the Guest cannot recover the `PREORDER`;
+- the Guest can pay or cancel from that page or from the email link;
+- losing the URL before payment: the Guest can recover the `PREORDER` from the email;
 - the order still expires and releases stock after 24 hours.
 
 ### 10.5 Pending PREORDER page
@@ -1151,7 +1151,7 @@ All follow-up information is on this page.
 ### 14.4 Order-access rules
 
 - Guest Pay and cancel for an unpaid `PREORDER` use the pending page and the
-  unpaid-access token.
+  unpaid-access token (also in the `PREORDER` created email).
 - Order email alone, and order email plus order reference, are never
   sufficient to open any order.
 - After payment, the unpaid-access token does not open paid-order detail.
@@ -1172,7 +1172,7 @@ A Guest email is not an account and does not appear in a global user directory.
 
 | Event | Simulated email |
 | --- | --- |
-| `PREORDER` created | No |
+| `PREORDER` created | Reservation notice with order reference and pending-order URL (Guest unpaid-access link; Customer `/account/orders/:orderId`) |
 | `PREORDER` shopper-cancelled | No |
 | Guest `PREORDER` replaced | No |
 | `PREORDER` expired | No |

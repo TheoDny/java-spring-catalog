@@ -515,7 +515,7 @@ CREATE TABLE outbound_emails (
     id uuid PRIMARY KEY,
     to_email text NOT NULL,
     kind text NOT NULL CHECK (kind IN (
-        'INVITATION', 'PASSWORD_RESET', 'ORDER_PLACED', 'ORDER_PREPARING',
+        'INVITATION', 'PASSWORD_RESET', 'ORDER_PREORDER', 'ORDER_PLACED', 'ORDER_PREPARING',
         'ORDER_SHIPPED', 'ORDER_DELIVERED', 'ORDER_CANCELLED'
     )),
     subject text NOT NULL,
