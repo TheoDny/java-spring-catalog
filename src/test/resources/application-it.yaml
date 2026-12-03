@@ -17,6 +17,7 @@ app:
   session:
     cookie-name: catalog_session
     cookie-secure: false
+    cookie-same-site: Lax
   s3:
     endpoint: http://localhost:3900
     region: garage

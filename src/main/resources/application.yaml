@@ -39,6 +39,7 @@ app:
   session:
     cookie-name: ${SESSION_COOKIE_NAME:catalog_session}
     cookie-secure: ${SESSION_COOKIE_SECURE:false}
+    cookie-same-site: ${SESSION_COOKIE_SAME_SITE:Lax}
   email:
     enabled: ${EMAIL_ENABLED:false}
     from: ${MAIL_FROM:noreply@localhost.com}

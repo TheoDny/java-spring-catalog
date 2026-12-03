@@ -84,7 +84,7 @@ Max **8** items → `409` `IMAGE_LIMIT`.
 
 ### Tests
 
-1. Invalid href (`http:`, `//`, `/catalog/audio`) → `400`; valid `/catalog?category=audio` persists.
+1. Invalid href (`http:`, `//`, `/catalog/audio`, `/javascript:…`, encoded `//`) → `400`; valid `/catalog?category=audio` persists. Same rules as the SPA `isValidHomepageHref`.
 2. Ninth image → `409` `IMAGE_LIMIT`.
 3. Non JPEG/PNG/WebP → `400`.
 

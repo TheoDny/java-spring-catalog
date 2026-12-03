@@ -26,6 +26,7 @@ import com.catalog.catalog.ProductImageRepository;
 import com.catalog.catalog.ProductRepository;
 import com.catalog.catalog.VatRate;
 import com.catalog.catalog.VatRateRepository;
+import com.catalog.common.DescriptionHtml;
 import com.catalog.common.HtmlPlainText;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.api.PageResponse;
@@ -110,8 +111,9 @@ public class StaffProductService {
         product.setPriceTtc(request.priceTtc());
         product.setVatRate(activeVat(request.vatRateId()));
         product.setCategory(leafCategory(request.categoryId()));
-        product.setDescriptionHtml(request.descriptionHtml());
-        product.setDescriptionPlain(plainText(request.descriptionHtml()));
+        String html = DescriptionHtml.sanitize(request.descriptionHtml());
+        product.setDescriptionHtml(html);
+        product.setDescriptionPlain(plainText(html));
         product.setPublished(false);
         product.setStockQuantity(0);
         return detail(products.save(product));
@@ -143,8 +145,9 @@ public class StaffProductService {
             product.setCategory(leafCategory(request.categoryId()));
         }
         if (request.descriptionHtml() != null) {
-            product.setDescriptionHtml(request.descriptionHtml());
-            product.setDescriptionPlain(plainText(request.descriptionHtml()));
+            String html = DescriptionHtml.sanitize(request.descriptionHtml());
+            product.setDescriptionHtml(html);
+            product.setDescriptionPlain(plainText(html));
         }
         return detail(product);
     }
@@ -419,7 +422,7 @@ public class StaffProductService {
         }
         activeVat(request.vatRateId());
         leafCategory(request.categoryId());
-        plainText(request.descriptionHtml());
+        plainText(DescriptionHtml.sanitize(request.descriptionHtml()));
     }
 
     private VatRate activeVat(UUID vatRateId) {

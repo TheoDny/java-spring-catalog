@@ -59,7 +59,7 @@ Delivery service label is always `Internal simulated delivery`. `deliveryFee` al
 1. Require at least one line. Missing address/email/lines → `400` `VALIDATION`.
 2. Revalidate products: exist, published, positive qty, qty ≤ unreserved stock. Invalid → `422` `STOCK_INSUFFICIENT` with `details.adjustments`; confirm stays blocked.
 3. Compute **current** TTC/HT/VAT (not frozen yet). Rounding at **line** level; totals = sum of displayed lines (§11).
-4. Guest: echo editable email + address. Customer: email from account; resolve `addressId` or accept new address object (`country` must be `FR`).
+4. Guest: echo editable email + address. Email must be a single RFC-like address (`Emails.isValid`). Customer: email from account; resolve `addressId` or accept new address object (`country` must be `FR`).
 5. Staff: still return line money so the page can render; `canConfirm: false`.
 6. **Do not** create an order, decrement stock, or remove cart lines.
 

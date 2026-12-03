@@ -15,7 +15,7 @@ public record AppProperties(
     public record Cors(String allowedOrigins) {
     }
 
-    public record Session(String cookieName, boolean cookieSecure) {
+    public record Session(String cookieName, boolean cookieSecure, String cookieSameSite) {
     }
 
     public record Email(boolean enabled, String from) {

@@ -14,6 +14,7 @@ import com.catalog.account.AddressRepository;
 import com.catalog.cart.CartDto;
 import com.catalog.cart.CartRepository;
 import com.catalog.checkout.CheckoutLineBuilder.BuiltLines;
+import com.catalog.common.Emails;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
@@ -179,6 +180,9 @@ public class CheckoutService {
         }
         if (request.email() == null || request.email().isBlank()) {
             throw Errors.validation("Email required.");
+        }
+        if (!Emails.isValid(request.email())) {
+            throw Errors.validation("Invalid email.");
         }
         if (request.address() == null) {
             throw Errors.validation("Address required.");
