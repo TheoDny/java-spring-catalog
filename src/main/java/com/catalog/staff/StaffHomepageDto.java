@@ -8,7 +8,10 @@ public final class StaffHomepageDto {
     private StaffHomepageDto() {
     }
 
-    public record PatchRequest(int version, String selectionsDescription) {
+    public record HeroCopy(String kicker, String title, String ctaLabel, String ctaHref) {
+    }
+
+    public record PatchRequest(int version, String selectionsDescription, HeroCopy hero) {
     }
 
     public record CarouselOrderRequest(List<UUID> itemIds) {
@@ -17,6 +20,6 @@ public final class StaffHomepageDto {
     public record SelectionsRequest(int version, List<UUID> productIds) {
     }
 
-    public record PatchCarouselRequest(String href) {
+    public record PatchCarouselRequest(String href, String kicker, String title, String ctaLabel) {
     }
 }

@@ -31,6 +31,15 @@ public class HomepageCarouselItem {
     @Column(nullable = false)
     private String href;
 
+    @Column(nullable = false)
+    private String kicker = "";
+
+    @Column(nullable = false)
+    private String title = "";
+
+    @Column(name = "cta_label", nullable = false)
+    private String ctaLabel = "";
+
     @PrePersist
     void prePersist() {
         if (id == null) {
@@ -64,5 +73,29 @@ public class HomepageCarouselItem {
 
     public void setHref(String href) {
         this.href = href;
+    }
+
+    public String getKicker() {
+        return kicker;
+    }
+
+    public void setKicker(String kicker) {
+        this.kicker = kicker;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public void setTitle(String title) {
+        this.title = title;
+    }
+
+    public String getCtaLabel() {
+        return ctaLabel;
+    }
+
+    public void setCtaLabel(String ctaLabel) {
+        this.ctaLabel = ctaLabel;
     }
 }

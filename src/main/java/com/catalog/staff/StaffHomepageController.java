@@ -40,8 +40,13 @@ public class StaffHomepageController {
 
     @PostMapping(path = "/carousel", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(HttpStatus.CREATED)
-    public Map<String, Object> addCarousel(@RequestParam("file") MultipartFile file, @RequestParam String href) {
-        return homepage.addCarousel(file, href);
+    public Map<String, Object> addCarousel(
+            @RequestParam("file") MultipartFile file,
+            @RequestParam String href,
+            @RequestParam(required = false) String kicker,
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String ctaLabel) {
+        return homepage.addCarousel(file, href, kicker, title, ctaLabel);
     }
 
     @PatchMapping("/carousel/{itemId}")

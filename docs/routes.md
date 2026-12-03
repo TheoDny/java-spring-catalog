@@ -777,8 +777,21 @@ None.
 ```json
 {
   "carousel": [
-    { "id": "018f…", "imageUrl": "http://localhost:3902/…", "href": "/catalog?category=audio" }
+    {
+      "id": "018f…",
+      "imageUrl": "http://localhost:3902/…",
+      "href": "/catalog?category=audio",
+      "kicker": "LISTEN IN",
+      "title": "Headphones for long days.",
+      "ctaLabel": "Shop audio"
+    }
   ],
+  "hero": {
+    "kicker": "MADE FOR REAL LIFE",
+    "title": "Useful things, chosen with care.",
+    "ctaLabel": "Shop catalog",
+    "ctaHref": "/catalog"
+  },
   "topLevelCategories": [{ "id": "018f…", "name": "Grocery", "slug": "grocery" }],
   "selections": {
     "description": "Staff picks this week",
@@ -786,6 +799,8 @@ None.
   }
 }
 ```
+
+Empty `hero` strings use SPA fallbacks. Empty slide `kicker` / `title` / `ctaLabel` hide that line or derive the button from `href`.
 
 `products` is an array of ProductSummary.
 
@@ -2700,12 +2715,21 @@ None.
 {
   "version": 2,
   "selectionsDescription": "Staff picks this week",
+  "hero": {
+    "kicker": "MADE FOR REAL LIFE",
+    "title": "Useful things, chosen with care.",
+    "ctaLabel": "Shop catalog",
+    "ctaHref": "/catalog"
+  },
   "carousel": [
     {
       "id": "018f…",
       "sortOrder": 0,
       "imageUrl": "http://localhost:3902/…",
-      "href": "/catalog?category=audio"
+      "href": "/catalog?category=audio",
+      "kicker": "LISTEN IN",
+      "title": "Headphones for long days.",
+      "ctaLabel": "Shop audio"
     }
   ],
   "selections": [
@@ -2733,9 +2757,17 @@ None beyond `401` / `403`.
 ```json
 {
   "version": 2,
-  "selectionsDescription": "Staff picks this week"
+  "selectionsDescription": "Staff picks this week",
+  "hero": {
+    "kicker": "MADE FOR REAL LIFE",
+    "title": "Useful things, chosen with care.",
+    "ctaLabel": "Shop catalog",
+    "ctaHref": "/catalog"
+  }
 }
 ```
+
+`hero` is optional; omitted fields are left unchanged. `hero.ctaHref` uses the same validation as carousel `href`. Empty `ctaHref` stores `/catalog`.
 
 #### Response `200 OK`
 
@@ -2745,7 +2777,7 @@ Same JSON as GET homepage.
 
 | HTTP | Code | When |
 | --- | --- | --- |
-| `400` | `VALIDATION` | Description > 64 |
+| `400` | `VALIDATION` | Description > 64, or hero kicker/title/label too long, or bad `ctaHref` |
 | `409` | `VERSION_CONFLICT` | Stale `version` |
 
 ---
@@ -2761,11 +2793,11 @@ Max 8 items. `href`: root-relative, starts with `/`, no scheme, no `//`, not `/c
 
 #### Request body
 
-Multipart parts `file` and `href`.
+Multipart part `file`. Query or form fields: `href` (required), optional `kicker` (≤40), `title` (≤80), `ctaLabel` (≤32).
 
 #### Response `201 Created`
 
-One carousel item object (`id`, `sortOrder`, `imageUrl`, `href`).
+One carousel item object (`id`, `sortOrder`, `imageUrl`, `href`, `kicker`, `title`, `ctaLabel`).
 
 #### Errors
 
@@ -2783,13 +2815,16 @@ One carousel item object (`id`, `sortOrder`, `imageUrl`, `href`).
 | Auth | Manager+ |
 | Content-Type | `application/json` |
 
-Edit link only.
+Edit link and overlay copy. Null fields are left unchanged.
 
 #### Request body
 
 ```json
 {
-  "href": "/catalog?category=audio"
+  "href": "/catalog?category=audio",
+  "kicker": "LISTEN IN",
+  "title": "Headphones for long days.",
+  "ctaLabel": "Shop audio"
 }
 ```
 
@@ -2801,7 +2836,7 @@ Updated carousel item.
 
 | HTTP | Code | When |
 | --- | --- | --- |
-| `400` | `VALIDATION` | Bad `href` |
+| `400` | `VALIDATION` | Bad `href` or overlay text too long |
 | `404` | `NOT_FOUND` | Unknown item |
 
 ---

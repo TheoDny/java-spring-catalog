@@ -443,9 +443,12 @@ There is no manual stock correction in this version.
 There is one homepage configuration with two Manager+-editable areas:
 
 - **Header carousel**: at most eight ordered images, each linked to an internal
-  application route that Manager+ can edit with an explicit **Edit link** control;
+  application route that Manager+ can edit with an explicit **Edit link** control,
+  plus optional overlay kicker, title, and button label;
+- **Empty-carousel hero**: optional kicker, title, button label, and internal
+  link shown only when the carousel has no slides;
 - **Our selections**: at most eight ordered products and an optional
-  description of 0–64 characters.
+  description of 0–64 characters. The first product is featured on Home.
 
 Carousel images accept JPEG, PNG, or WebP and are shrunk to fit within
 1080 × 1080 while preserving aspect ratio. A carousel link must be a
