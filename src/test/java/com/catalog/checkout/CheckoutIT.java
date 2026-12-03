@@ -186,6 +186,16 @@ class CheckoutIT extends AbstractPostgresIT {
     }
 
     @Test
+    void guestRejectsMalformedEmail() throws Exception {
+        JsonNode error = http.postJson(
+                "/api/v1/checkout/preorders",
+                null,
+                CatalogFixtures.guestAddressJson("ada@", java.util.UUID.randomUUID(), 1),
+                400);
+        assertThat(error.path("error").path("code").asText()).isEqualTo("VALIDATION");
+    }
+
+    @Test
     void staffPreviewBlocksConfirm() throws Exception {
         Cookie admin = http.loginAdmin();
         JsonNode preview = http.postJson(
