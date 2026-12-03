@@ -1,16 +1,17 @@
 package com.catalog.seed;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.UncheckedIOException;
+import java.util.Locale;
+import java.util.Objects;
 
 import javax.imageio.ImageIO;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
 import com.catalog.common.Ids;
@@ -27,6 +28,8 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 @ConditionalOnProperty(prefix = "app.seed", name = "demo", havingValue = "true")
 class DemoMediaFactory {
 
+    private static final String CLASSPATH_DIR = "seed/images/";
+
     private final S3Client s3Client;
     private final MediaRepository media;
     private final AppProperties properties;
@@ -38,47 +41,55 @@ class DemoMediaFactory {
     }
 
     /**
-     * Uploads a labeled PNG to the public bucket and persists the media row.
+     * Uploads a packaged JPEG from {@code seed/images/} to the public bucket.
      */
-    Media publicPng(int width, int height, Color fill, String label) {
-        byte[] bytes = png(width, height, fill, label);
-        String key = Ids.v7() + ".png";
+    Media publicJpeg(String filename) {
+        byte[] bytes = readClasspath(filename);
+        BufferedImage decoded = decode(bytes, filename);
+        String contentType = "image/jpeg";
+        String key = Ids.v7() + extension(filename);
         String bucket = properties.s3().bucketPublic();
         s3Client.putObject(
                 PutObjectRequest.builder()
                         .bucket(bucket)
                         .key(key)
-                        .contentType("image/png")
+                        .contentType(contentType)
                         .build(),
                 RequestBody.fromBytes(bytes));
         Media row = new Media();
         row.setBucket(bucket);
         row.setObjectKey(key);
         row.setVisibility(MediaVisibility.PUBLIC);
-        row.setContentType("image/png");
+        row.setContentType(contentType);
         row.setByteSize(bytes.length);
-        row.setWidth(width);
-        row.setHeight(height);
+        row.setWidth(decoded.getWidth());
+        row.setHeight(decoded.getHeight());
         return media.save(row);
     }
 
-    private static byte[] png(int width, int height, Color fill, String label) {
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_RGB);
-        Graphics2D graphics = image.createGraphics();
-        try {
-            graphics.setColor(fill);
-            graphics.fillRect(0, 0, width, height);
-            graphics.setColor(Color.WHITE);
-            graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(28, width / 18)));
-            graphics.drawString(label, 40, height / 2);
-        } finally {
-            graphics.dispose();
-        }
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            ImageIO.write(image, "png", out);
-            return out.toByteArray();
+    private static byte[] readClasspath(String filename) {
+        ClassPathResource resource = new ClassPathResource(CLASSPATH_DIR + filename);
+        try (InputStream in = resource.getInputStream()) {
+            return in.readAllBytes();
         } catch (IOException ex) {
-            throw new UncheckedIOException(ex);
+            throw new UncheckedIOException("Missing demo seed image: " + filename, ex);
         }
+    }
+
+    private static BufferedImage decode(byte[] bytes, String filename) {
+        try {
+            BufferedImage image = ImageIO.read(new ByteArrayInputStream(bytes));
+            return Objects.requireNonNull(image, "Could not decode seed image: " + filename);
+        } catch (IOException ex) {
+            throw new UncheckedIOException("Could not decode seed image: " + filename, ex);
+        }
+    }
+
+    private static String extension(String filename) {
+        int dot = filename.lastIndexOf('.');
+        if (dot < 0) {
+            return ".jpg";
+        }
+        return filename.substring(dot).toLowerCase(Locale.ROOT);
     }
 }

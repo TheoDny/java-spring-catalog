@@ -20,7 +20,8 @@ The admin account is still created by `AdminBootstrap` (`ADMIN_EMAIL` / `ADMIN_P
 
 - VAT rates (standard, reduced, inactive legacy)
 - A three-level category tree (Audio, Photo, Home)
-- 27 products (`DEMO-001` … `DEMO-027`) with public images in Garage: published, unpublished, in stock, low stock, and out of stock
+- 27 products (`DEMO-001` … `DEMO-027`) with public JPEG product photos in Garage (packaged under `src/main/resources/seed/images/`): published, unpublished, in stock, low stock, and out of stock
+- Three homepage carousel photos (audio, photo, home) from the same folder
 - Three suppliers and product links
 - Homepage carousel, selections, and description
 - Accounts `employee@localhost.com`, `manager@localhost.com`, `customer@localhost.com` (password = `APP_SEED_PASSWORD`)

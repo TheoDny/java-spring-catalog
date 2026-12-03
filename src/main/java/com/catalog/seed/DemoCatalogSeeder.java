@@ -1,6 +1,5 @@
 package com.catalog.seed;
 
-import java.awt.Color;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.HashMap;
@@ -153,33 +152,33 @@ class DemoCatalogSeeder {
         Supplier atlas = supplierList.get(1);
         Supplier nord = supplierList.get(2);
         List<ProductSpec> specs = List.of(
-                spec("DEMO-001", "Nord Pulse Over-Ear", "Nord", "over-ear", "199.00", "standard", 24, true, 210),
-                spec("DEMO-002", "Helio Quiet", "Helio", "over-ear", "249.00", "standard", 4, true, 230),
-                spec("DEMO-003", "Atlas Studio", "Atlas", "over-ear", "329.00", "standard", 18, true, 250),
-                spec("DEMO-004", "Kite Buds", "Kite", "in-ear", "79.00", "standard", 30, true, 20),
-                spec("DEMO-005", "Nord In-Ear Pro", "Nord", "in-ear", "129.00", "standard", 16, true, 40),
-                spec("DEMO-006", "Helio Sleep", "Helio", "in-ear", "89.00", "standard", 2, true, 60),
-                spec("DEMO-007", "Atlas Boom", "Atlas", "bluetooth", "159.00", "standard", 22, true, 280),
-                spec("DEMO-008", "Lumen Mini", "Lumen", "bluetooth", "59.90", "standard", 40, true, 300),
-                spec("DEMO-009", "Nord Party", "Nord", "bluetooth", "219.00", "standard", 14, true, 320),
-                spec("DEMO-010", "Helio Pocket", "Helio", "compact", "449.00", "standard", 20, true, 90),
-                spec("DEMO-011", "Atlas Snap", "Atlas", "compact", "299.00", "standard", 12, true, 110),
-                spec("DEMO-012", "Kite Point", "Kite", "compact", "189.00", "standard", 9, true, 130),
-                spec("DEMO-013", "Nord Frame", "Nord", "mirrorless", "1299.00", "standard", 8, true, 150),
-                spec("DEMO-014", "Helio A7", "Helio", "mirrorless", "899.00", "standard", 6, true, 170),
-                spec("DEMO-015", "Atlas Body", "Atlas", "mirrorless", "749.00", "standard", 3, true, 190),
-                spec("DEMO-016", "Nord 35mm", "Nord", "lenses", "499.00", "standard", 11, true, 200),
-                spec("DEMO-017", "Helio 50mm", "Helio", "lenses", "399.00", "standard", 7, true, 220),
-                spec("DEMO-018", "Atlas Zoom", "Atlas", "lenses", "629.00", "standard", 5, true, 240),
-                spec("DEMO-019", "Lumen Arc", "Lumen", "desk", "69.00", "reduced", 28, true, 45),
-                spec("DEMO-020", "Nord Desk", "Nord", "desk", "89.00", "reduced", 15, true, 55),
-                spec("DEMO-021", "Kite Clamp", "Kite", "desk", "39.90", "reduced", 2, true, 65),
-                spec("DEMO-022", "Lumen Kettle", "Lumen", "small-appliances", "49.90", "reduced", 26, true, 10),
-                spec("DEMO-023", "Atlas Blender", "Atlas", "small-appliances", "79.00", "reduced", 13, true, 25),
-                spec("DEMO-024", "Nord Toaster", "Nord", "small-appliances", "45.00", "reduced", 19, true, 35),
-                spec("DEMO-025", "Helio Draft", "Helio", "over-ear", "199.00", "standard", 8, false, 0),
-                spec("DEMO-026", "Atlas Hidden", "Atlas", "bluetooth", "99.00", "standard", 0, false, 340),
-                spec("DEMO-027", "Kite Waitlist", "Kite", "compact", "159.00", "standard", 0, true, 5));
+                spec("DEMO-001", "Nord Pulse Over-Ear", "Nord", "over-ear", "199.00", "standard", 24, true, "demo-001.jpg"),
+                spec("DEMO-002", "Helio Quiet", "Helio", "over-ear", "249.00", "standard", 4, true, "demo-002.jpg"),
+                spec("DEMO-003", "Atlas Studio", "Atlas", "over-ear", "329.00", "standard", 18, true, "demo-003.jpg"),
+                spec("DEMO-004", "Kite Buds", "Kite", "in-ear", "79.00", "standard", 30, true, "demo-004.jpg"),
+                spec("DEMO-005", "Nord In-Ear Pro", "Nord", "in-ear", "129.00", "standard", 16, true, "demo-005.jpg"),
+                spec("DEMO-006", "Helio Sleep", "Helio", "in-ear", "89.00", "standard", 2, true, "demo-006.jpg"),
+                spec("DEMO-007", "Atlas Boom", "Atlas", "bluetooth", "159.00", "standard", 22, true, "demo-007.jpg"),
+                spec("DEMO-008", "Lumen Mini", "Lumen", "bluetooth", "59.90", "standard", 40, true, "demo-008.jpg"),
+                spec("DEMO-009", "Nord Party", "Nord", "bluetooth", "219.00", "standard", 14, true, "demo-009.jpg"),
+                spec("DEMO-010", "Helio Pocket", "Helio", "compact", "449.00", "standard", 20, true, "demo-010.jpg"),
+                spec("DEMO-011", "Atlas Snap", "Atlas", "compact", "299.00", "standard", 12, true, "demo-011.jpg"),
+                spec("DEMO-012", "Kite Point", "Kite", "compact", "189.00", "standard", 9, true, "demo-012.jpg"),
+                spec("DEMO-013", "Nord Frame", "Nord", "mirrorless", "1299.00", "standard", 8, true, "demo-013.jpg"),
+                spec("DEMO-014", "Helio A7", "Helio", "mirrorless", "899.00", "standard", 6, true, "demo-014.jpg"),
+                spec("DEMO-015", "Atlas Body", "Atlas", "mirrorless", "749.00", "standard", 3, true, "demo-015.jpg"),
+                spec("DEMO-016", "Nord 35mm", "Nord", "lenses", "499.00", "standard", 11, true, "demo-016.jpg"),
+                spec("DEMO-017", "Helio 50mm", "Helio", "lenses", "399.00", "standard", 7, true, "demo-017.jpg"),
+                spec("DEMO-018", "Atlas Zoom", "Atlas", "lenses", "629.00", "standard", 5, true, "demo-018.jpg"),
+                spec("DEMO-019", "Lumen Arc", "Lumen", "desk", "69.00", "reduced", 28, true, "demo-019.jpg"),
+                spec("DEMO-020", "Nord Desk", "Nord", "desk", "89.00", "reduced", 15, true, "demo-020.jpg"),
+                spec("DEMO-021", "Kite Clamp", "Kite", "desk", "39.90", "reduced", 2, true, "demo-021.jpg"),
+                spec("DEMO-022", "Lumen Kettle", "Lumen", "small-appliances", "49.90", "reduced", 26, true, "demo-022.jpg"),
+                spec("DEMO-023", "Atlas Blender", "Atlas", "small-appliances", "79.00", "reduced", 13, true, "demo-023.jpg"),
+                spec("DEMO-024", "Nord Toaster", "Nord", "small-appliances", "45.00", "reduced", 19, true, "demo-024.jpg"),
+                spec("DEMO-025", "Helio Draft", "Helio", "over-ear", "199.00", "standard", 8, false, "demo-025.jpg"),
+                spec("DEMO-026", "Atlas Hidden", "Atlas", "bluetooth", "99.00", "standard", 0, false, "demo-026.jpg"),
+                spec("DEMO-027", "Kite Waitlist", "Kite", "compact", "159.00", "standard", 0, true, "demo-027.jpg"));
         Map<String, Product> map = new HashMap<>();
         int index = 0;
         for (ProductSpec spec : specs) {
@@ -210,8 +209,7 @@ class DemoCatalogSeeder {
         product.setPublishedAt(spec.published() ? Instant.now() : null);
         product.setStockQuantity(spec.stock());
         Product saved = products.save(product);
-        Color fill = Color.getHSBColor(spec.hue() / 360f, 0.55f, 0.72f);
-        Media media = images.publicPng(800, 800, fill, spec.sku());
+        Media media = images.publicJpeg(spec.imageFile());
         ProductImage image = new ProductImage();
         image.setProduct(saved);
         image.setMedia(media);
@@ -229,9 +227,32 @@ class DemoCatalogSeeder {
     private void seedHomepage(Map<String, Category> leaves, Map<String, Product> productMap) {
         HomepageSettings settings = homepageSettings.findById(true).orElseThrow();
         settings.setSelectionsDescription("Staff picks for the week");
-        carousel(0, "/catalog?category=" + leaves.get("over-ear").getSlug(), new Color(40, 80, 140), "Audio");
-        carousel(1, "/catalog?category=" + leaves.get("mirrorless").getSlug(), new Color(90, 50, 40), "Photo");
-        carousel(2, "/catalog?category=" + leaves.get("desk").getSlug(), new Color(40, 100, 70), "Home");
+        settings.setHeroKicker("MADE FOR REAL LIFE");
+        settings.setHeroTitle("Useful things, chosen with care.");
+        settings.setHeroCtaLabel("Shop catalog");
+        settings.setHeroCtaHref("/catalog");
+        homepageSettings.save(settings);
+        carousel(
+                0,
+                "/catalog?category=" + leaves.get("over-ear").getSlug(),
+                "carousel-audio.jpg",
+                "LISTEN IN",
+                "Headphones for long days.",
+                "Shop audio");
+        carousel(
+                1,
+                "/catalog?category=" + leaves.get("mirrorless").getSlug(),
+                "carousel-photo.jpg",
+                "SEE MORE",
+                "Cameras that keep up.",
+                "Shop photo");
+        carousel(
+                2,
+                "/catalog?category=" + leaves.get("desk").getSlug(),
+                "carousel-home.jpg",
+                "SETTLE IN",
+                "A calmer desk.",
+                "Shop home");
         String[] picks = {"DEMO-001", "DEMO-007", "DEMO-013", "DEMO-016", "DEMO-019", "DEMO-022"};
         short order = 0;
         for (String sku : picks) {
@@ -242,11 +263,14 @@ class DemoCatalogSeeder {
         }
     }
 
-    private void carousel(int sortOrder, String href, Color fill, String label) {
+    private void carousel(int sortOrder, String href, String imageFile, String kicker, String title, String ctaLabel) {
         HomepageCarouselItem item = new HomepageCarouselItem();
         item.setSortOrder((short) sortOrder);
-        item.setMedia(images.publicPng(1600, 720, fill, label));
+        item.setMedia(images.publicJpeg(imageFile));
         item.setHref(href);
+        item.setKicker(kicker);
+        item.setTitle(title);
+        item.setCtaLabel(ctaLabel);
         homepageCarousel.save(item);
     }
 
@@ -259,8 +283,8 @@ class DemoCatalogSeeder {
             String vatKey,
             int stock,
             boolean published,
-            int hue) {
-        return new ProductSpec(sku, name, brand, leafSlug, priceTtc, vatKey, stock, published, hue);
+            String imageFile) {
+        return new ProductSpec(sku, name, brand, leafSlug, priceTtc, vatKey, stock, published, imageFile);
     }
 
     record CatalogData(Map<String, Product> products, List<Supplier> suppliers) {
@@ -275,6 +299,6 @@ class DemoCatalogSeeder {
             String vatKey,
             int stock,
             boolean published,
-            int hue) {
+            String imageFile) {
     }
 }

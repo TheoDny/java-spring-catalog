@@ -6,7 +6,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.catalog.ProductImageRepository;
 import com.catalog.catalog.ProductRepository;
 import com.catalog.homepage.HomepageCarouselRepository;
 import com.catalog.identity.AccountRepository;
@@ -26,6 +28,9 @@ class DemoSeedIT extends AbstractPostgresIT {
     private ProductRepository products;
 
     @Autowired
+    private ProductImageRepository productImages;
+
+    @Autowired
     private AccountRepository accounts;
 
     @Autowired
@@ -38,6 +43,7 @@ class DemoSeedIT extends AbstractPostgresIT {
     private RestockOrderRepository restocks;
 
     @Test
+    @Transactional
     void seedsCatalogAccountsAndOrders() {
         assertThat(products.findBySkuIgnoreCase("DEMO-001")).isPresent();
         assertThat(products.count()).isGreaterThanOrEqualTo(27);
@@ -45,6 +51,12 @@ class DemoSeedIT extends AbstractPostgresIT {
         assertThat(accounts.findByEmailIgnoreCase("employee@localhost.com")).isPresent();
         assertThat(accounts.findByEmailIgnoreCase("manager@localhost.com")).isPresent();
         assertThat(carousel.findAll()).hasSizeGreaterThanOrEqualTo(3);
+        var pulse = products.findBySkuIgnoreCase("DEMO-001").orElseThrow();
+        var pulseImage = productImages.findByProductIdOrderBySortOrderAsc(pulse.getId()).getFirst();
+        assertThat(pulseImage.getMedia().getContentType()).isEqualTo("image/jpeg");
+        assertThat(pulseImage.getMedia().getByteSize()).isGreaterThan(20_000);
+        assertThat(carousel.findAllByOrderBySortOrderAsc().getFirst().getMedia().getContentType())
+                .isEqualTo("image/jpeg");
         assertThat(orders.count()).isGreaterThanOrEqualTo(7);
         assertThat(restocks.count()).isGreaterThanOrEqualTo(5);
     }
