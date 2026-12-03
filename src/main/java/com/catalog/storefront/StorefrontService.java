@@ -25,7 +25,9 @@ import com.catalog.common.api.PageResponse;
 import com.catalog.common.api.Pagination;
 import com.catalog.common.error.Errors;
 import com.catalog.homepage.HomepageCarouselRepository;
+import com.catalog.homepage.HomepagePayloads;
 import com.catalog.homepage.HomepageSelectionRepository;
+import com.catalog.homepage.HomepageSettings;
 import com.catalog.homepage.HomepageSettingsRepository;
 import com.catalog.storage.ImageStorageService;
 
@@ -74,15 +76,14 @@ public class StorefrontService {
     public Map<String, Object> home() {
         Map<String, Object> map = new HashMap<>();
         map.put("carousel", homepageCarousel.findAllByOrderBySortOrderAsc().stream()
-                .map(item -> Map.of(
-                        "id", item.getId(),
-                        "imageUrl", images.publicUrl(item.getMedia()),
-                        "href", item.getHref()))
+                .map(item -> HomepagePayloads.publicCarouselItem(item, images.publicUrl(item.getMedia())))
                 .toList());
         map.put("topLevelCategories", categories.findAllByLevelOrderByNameAsc(1).stream()
                 .map(this::categorySummary)
                 .toList());
-        String description = homepageSettings.findById(true).map(s -> s.getSelectionsDescription()).orElse("");
+        HomepageSettings homepage = homepageSettings.findById(true).orElse(null);
+        String description = homepage == null ? "" : homepage.getSelectionsDescription();
+        map.put("hero", HomepagePayloads.hero(homepage));
         List<Map<String, Object>> selectionProducts = homepageSelections.findAllByOrderBySortOrderAsc().stream()
                 .map(item -> item.getProduct())
                 .filter(Product::isPublished)

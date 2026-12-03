@@ -132,6 +132,43 @@ class StaffWorkspaceIT extends AbstractPostgresIT {
     }
 
     @Test
+    void homepageHeroAndSlideCopyAppearOnHome() throws Exception {
+        Cookie admin = http.loginAdmin();
+        JsonNode homepage = http.getJson("/api/v1/staff/homepage", admin, 200);
+        http.patchJson(
+                "/api/v1/staff/homepage",
+                admin,
+                """
+                        {"version":%d,"selectionsDescription":"%s","hero":{"kicker":"KICKER","title":"Hero title","ctaLabel":"Shop now","ctaHref":"/catalog"}}
+                        """.formatted(homepage.get("version").asInt(), homepage.path("selectionsDescription").asText("")),
+                200);
+        JsonNode afterHero = http.getJson("/api/v1/staff/homepage", admin, 200);
+        JsonNode carousel = afterHero.get("carousel");
+        if (carousel == null || carousel.isEmpty()) {
+            JsonNode created = http.postMultipart(
+                    "/api/v1/staff/homepage/carousel?href=/catalog&kicker=LISTEN&title=Audio%20picks&ctaLabel=Shop%20audio",
+                    admin,
+                    new MockMultipartFile("file", "slide.png", MediaType.IMAGE_PNG_VALUE, CatalogFixtures.png()),
+                    201);
+            assertThat(created.get("kicker").asText()).isEqualTo("LISTEN");
+            assertThat(created.get("title").asText()).isEqualTo("Audio picks");
+        } else {
+            http.patchJson(
+                    "/api/v1/staff/homepage/carousel/" + carousel.get(0).get("id").asText(),
+                    admin,
+                    """
+                            {"href":"/catalog","kicker":"LISTEN","title":"Audio picks","ctaLabel":"Shop audio"}
+                            """,
+                    200);
+        }
+        JsonNode home = http.getJson("/api/v1/home", null, 200);
+        assertThat(home.get("hero").get("title").asText()).isEqualTo("Hero title");
+        assertThat(home.get("hero").get("ctaHref").asText()).isEqualTo("/catalog");
+        assertThat(home.get("carousel").get(0).get("title").asText()).isEqualTo("Audio picks");
+        assertThat(home.get("carousel").get(0).get("kicker").asText()).isEqualTo("LISTEN");
+    }
+
+    @Test
     void staffOrdersListIncludesPlacedGuestOrder() throws Exception {
         Cookie admin = http.loginAdmin();
         SellableProduct product = fixtures.publishedProduct(admin, 2);

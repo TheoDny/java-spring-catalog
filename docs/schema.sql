@@ -469,6 +469,15 @@ CREATE INDEX stock_movements_reason_created ON stock_movements (reason, created_
 CREATE TABLE homepage_settings (
     id boolean PRIMARY KEY DEFAULT true CHECK (id),
     selections_description text NOT NULL DEFAULT '' CHECK (char_length(selections_description) <= 64),
+    hero_kicker text NOT NULL DEFAULT '' CHECK (char_length(hero_kicker) <= 40),
+    hero_title text NOT NULL DEFAULT '' CHECK (char_length(hero_title) <= 80),
+    hero_cta_label text NOT NULL DEFAULT '' CHECK (char_length(hero_cta_label) <= 32),
+    hero_cta_href text NOT NULL DEFAULT '/catalog' CHECK (
+        char_length(hero_cta_href) BETWEEN 1 AND 200
+        AND hero_cta_href ~ '^/[^:#]*$'
+        AND hero_cta_href !~ '^//'
+        AND hero_cta_href !~ '^/catalog/[^/?]+$'
+    ),
     version integer NOT NULL DEFAULT 0 CHECK (version >= 0),
     updated_at timestamptz NOT NULL DEFAULT now()
 );
@@ -484,7 +493,10 @@ CREATE TABLE homepage_carousel_items (
         AND href ~ '^/[^:#]*$'
         AND href !~ '^//'
         AND href !~ '^/catalog/[^/?]+$'
-    )
+    ),
+    kicker text NOT NULL DEFAULT '' CHECK (char_length(kicker) <= 40),
+    title text NOT NULL DEFAULT '' CHECK (char_length(title) <= 80),
+    cta_label text NOT NULL DEFAULT '' CHECK (char_length(cta_label) <= 32)
 );
 
 CREATE TABLE homepage_selection_items (

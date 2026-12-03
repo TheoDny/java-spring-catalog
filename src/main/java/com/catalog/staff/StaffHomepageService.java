@@ -21,6 +21,7 @@ import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
 import com.catalog.homepage.HomepageCarouselItem;
 import com.catalog.homepage.HomepageCarouselRepository;
+import com.catalog.homepage.HomepagePayloads;
 import com.catalog.homepage.HomepageSelectionItem;
 import com.catalog.homepage.HomepageSelectionRepository;
 import com.catalog.homepage.HomepageSettings;
@@ -32,6 +33,9 @@ public class StaffHomepageService {
 
     private static final int MAX_CAROUSEL = 8;
     private static final int MAX_SELECTIONS = 8;
+    private static final int KICKER_MAX = 40;
+    private static final int TITLE_MAX = 80;
+    private static final int CTA_MAX = 32;
 
     private final HomepageSettingsRepository settings;
     private final HomepageCarouselRepository carousel;
@@ -72,12 +76,16 @@ public class StaffHomepageService {
             throw Errors.validation("Description too long.");
         }
         row.setSelectionsDescription(request.selectionsDescription() == null ? "" : request.selectionsDescription());
+        if (request.hero() != null) {
+            applyHero(row, request.hero());
+        }
         settings.save(row);
         return snapshot();
     }
 
     @Transactional
-    public Map<String, Object> addCarousel(MultipartFile file, String href) {
+    public Map<String, Object> addCarousel(
+            MultipartFile file, String href, String kicker, String title, String ctaLabel) {
         SecurityHelper.requireManagerPlus();
         validateHref(href);
         if (carousel.count() >= MAX_CAROUSEL) {
@@ -87,6 +95,9 @@ public class StaffHomepageService {
         HomepageCarouselItem item = new HomepageCarouselItem();
         item.setMedia(media);
         item.setHref(href.trim());
+        item.setKicker(clip(kicker, KICKER_MAX, "Kicker"));
+        item.setTitle(clip(title, TITLE_MAX, "Title"));
+        item.setCtaLabel(clip(ctaLabel, CTA_MAX, "Button label"));
         item.setSortOrder((short) carousel.count());
         carousel.save(item);
         return carouselItem(item);
@@ -96,8 +107,19 @@ public class StaffHomepageService {
     public Map<String, Object> patchCarousel(UUID itemId, StaffHomepageDto.PatchCarouselRequest request) {
         SecurityHelper.requireManagerPlus();
         HomepageCarouselItem item = carousel.findById(itemId).orElseThrow(Errors::notFound);
-        validateHref(request.href());
-        item.setHref(request.href().trim());
+        if (request.href() != null) {
+            validateHref(request.href());
+            item.setHref(request.href().trim());
+        }
+        if (request.kicker() != null) {
+            item.setKicker(clip(request.kicker(), KICKER_MAX, "Kicker"));
+        }
+        if (request.title() != null) {
+            item.setTitle(clip(request.title(), TITLE_MAX, "Title"));
+        }
+        if (request.ctaLabel() != null) {
+            item.setCtaLabel(clip(request.ctaLabel(), CTA_MAX, "Button label"));
+        }
         return carouselItem(item);
     }
 
@@ -185,6 +207,7 @@ public class StaffHomepageService {
         Map<String, Object> map = new HashMap<>();
         map.put("version", row.getVersion());
         map.put("selectionsDescription", row.getSelectionsDescription());
+        map.put("hero", HomepagePayloads.hero(row));
         map.put("carousel", carouselItems);
         map.put("selections", selectionItems);
         map.put("warnings", warnings);
@@ -192,11 +215,32 @@ public class StaffHomepageService {
     }
 
     private Map<String, Object> carouselItem(HomepageCarouselItem item) {
-        return Map.of(
-                "id", item.getId(),
-                "sortOrder", item.getSortOrder(),
-                "imageUrl", images.publicUrl(item.getMedia()),
-                "href", item.getHref());
+        return HomepagePayloads.staffCarouselItem(item, images.publicUrl(item.getMedia()));
+    }
+
+    private void applyHero(HomepageSettings row, StaffHomepageDto.HeroCopy hero) {
+        if (hero.kicker() != null) {
+            row.setHeroKicker(clip(hero.kicker(), KICKER_MAX, "Kicker"));
+        }
+        if (hero.title() != null) {
+            row.setHeroTitle(clip(hero.title(), TITLE_MAX, "Title"));
+        }
+        if (hero.ctaLabel() != null) {
+            row.setHeroCtaLabel(clip(hero.ctaLabel(), CTA_MAX, "Button label"));
+        }
+        if (hero.ctaHref() != null) {
+            String href = hero.ctaHref().isBlank() ? "/catalog" : hero.ctaHref().trim();
+            validateHref(href);
+            row.setHeroCtaHref(href);
+        }
+    }
+
+    private static String clip(String value, int max, String field) {
+        String text = value == null ? "" : value.trim();
+        if (text.length() > max) {
+            throw Errors.validation(field + " too long.");
+        }
+        return text;
     }
 
     private static void validateHref(String href) {
