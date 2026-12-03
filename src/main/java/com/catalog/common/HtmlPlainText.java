@@ -9,7 +9,7 @@ public final class HtmlPlainText {
         if (html == null) {
             return "";
         }
-        String stripped = html
+        String stripped = DescriptionHtml.sanitize(html)
                 .replaceAll("(?is)<script[^>]*>.*?</script>", " ")
                 .replaceAll("(?is)<style[^>]*>.*?</style>", " ")
                 .replaceAll("<[^>]+>", " ")

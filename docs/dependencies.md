@@ -59,6 +59,7 @@ Related: [Functional specification](FUNCTIONAL_SPECIFICATION.md),
 | **AWS SDK v2 S3** (`software.amazon.awssdk:s3`) | Talk to **Garage** with the S3 API (`force path style`, region typically `garage`). Request/response checksums are `WHEN_REQUIRED` so Garage does not reject `PutObject` with `Invalid payload signature`. Uploads happen **after** validation and resize. `media` rows store `bucket`, `object_key`, visibility, content type, byte size, width, height. |
 | **Thumbnailator** (`net.coobird:thumbnailator`) | Server-side resize **if needed** before putObject: profile photos to **256 × 256** square; product and carousel images **fit within 1080 × 1080** keeping aspect ratio (§3.1, §3.10). The browser crops first; the API must still enforce the spec if the client skips or lies. |
 | **TwelveMonkeys ImageIO** (`jpeg` + `webp` plugins) | Decode JPEG, PNG, and WebP so validation and Thumbnailator see real pixels. Reject anything that is not those types, matching `media.content_type`. |
+| **OWASP Java HTML Sanitizer** | Strip disallowed tags from `descriptionHtml` on staff product write so stored HTML matches the TipTap allowlist. |
 | **Testcontainers PostgreSQL** + Spring Boot test starter | Integration tests against real PostgreSQL 16 (trigram, generated `tsvector`, partial unique indexes). H2 is not the source of truth. |
 
 No Lombok and no MapStruct: keep explicit records/DTOs so a demo codebase stays easy to read.
@@ -136,6 +137,7 @@ Bind these from `.env` / the process environment. Names below are the **backend*
 | `APP_PUBLIC_BASE_URL` | Absolute origin used **inside email bodies** for invitation, reset, and `/orders/:token` links (the SPA origin, not the API origin). |
 | `SESSION_COOKIE_NAME` | HTTP-only cookie name for the opaque session secret. |
 | `SESSION_COOKIE_SECURE` | `false` on local HTTP; `true` behind HTTPS. |
+| `SESSION_COOKIE_SAME_SITE` | `Lax` (default) when SPA and API are same-site. `None` only with Secure when they are different sites. |
 
 See [`.env.example`](../.env.example).
 
