@@ -20,6 +20,7 @@ import com.catalog.common.SecurityHelper;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
 import com.catalog.homepage.HomepageCarouselItem;
+import com.catalog.homepage.HomepageHrefs;
 import com.catalog.homepage.HomepageCarouselRepository;
 import com.catalog.homepage.HomepageSelectionItem;
 import com.catalog.homepage.HomepageSelectionRepository;
@@ -200,7 +201,7 @@ public class StaffHomepageService {
     }
 
     private static void validateHref(String href) {
-        if (href == null || href.isBlank() || !href.startsWith("/") || href.startsWith("//") || href.contains("://")) {
+        if (!HomepageHrefs.isValid(href)) {
             throw Errors.validation("Invalid href.");
         }
     }
