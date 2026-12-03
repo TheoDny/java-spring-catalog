@@ -448,7 +448,7 @@ There is one homepage configuration with two Manager+-editable areas:
 - **Empty-carousel hero**: optional kicker, title, button label, and internal
   link shown only when the carousel has no slides;
 - **Our selections**: at most eight ordered products and an optional
-  description of 0–64 characters. The first product is featured on Home.
+  description of 0–64 characters.
 
 Carousel images accept JPEG, PNG, or WebP and are shrunk to fit within
 1080 × 1080 while preserving aspect ratio. A carousel link must be a

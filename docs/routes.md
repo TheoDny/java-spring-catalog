@@ -800,7 +800,7 @@ None.
 }
 ```
 
-Empty `hero` strings use SPA fallbacks. Empty slide `kicker` / `title` / `ctaLabel` hide that line or derive the button from `href`.
+Empty `hero` kicker/title use SPA fallbacks. Empty `ctaLabel` on hero or slides hides the overlay button.
 
 `products` is an array of ProductSummary.
 
