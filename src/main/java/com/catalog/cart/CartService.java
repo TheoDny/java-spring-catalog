@@ -42,6 +42,7 @@ public class CartService {
         this.images = images;
     }
 
+    @Transactional(readOnly = true)
     public CartDto.ValidateResponse validate(List<CartDto.GuestLineInput> lines) {
         if (lines == null || lines.isEmpty()) {
             throw Errors.validation("Cart lines required.");
@@ -221,7 +222,8 @@ public class CartService {
         Integer stockQuantity = product.getStockQuantity() <= 5 ? product.getStockQuantity() : null;
         return new CartDto.CartLineResponse(
                 product.getId(), qty, product.getName(), product.getBrand(),
-                product.getPriceTtc(), imageUrl, stockQuantity, selectable);
+                product.getPriceTtc(), product.getVatRate().getPercentage(),
+                imageUrl, stockQuantity, selectable);
     }
 
     private CartDto.CartResponse toCartResponse(Cart cart, HydrateResult hydrated) {
