@@ -111,7 +111,7 @@ If **any** step fails, retain **no** order, stock movement, or cart removal.
 5. Decrement exact stock; refuse if it would go negative (row lock products).
 6. Insert `SALE_RESERVED` stock movements (immutable, §3.9, §22.13).
 7. Remove **selected** lines from Customer/staff cart; leave unselected lines. Guest has no server cart.
-8. Commit. No `PREORDER` email (§15).
+8. Commit. Persist `ORDER_PREORDER` mail (§15): Guest unpaid-access URL (`/preorders/{token}`); Customer `/account/orders/{id}`. SMTP failure does not roll back.
 
 Customer response omits `unpaidToken`. Guest `201` includes pending-order JSON + `unpaidToken`.
 
