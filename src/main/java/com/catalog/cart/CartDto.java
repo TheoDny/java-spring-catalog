@@ -18,6 +18,7 @@ public final class CartDto {
             String name,
             String brand,
             BigDecimal priceTtc,
+            BigDecimal vatPercentage,
             String imageUrl,
             Integer stockQuantity,
             boolean selectable) {

@@ -46,6 +46,24 @@ class CartIT extends AbstractPostgresIT {
                 200);
         assertThat(validated.get("lines").get(0).get("quantity").asInt()).isEqualTo(2);
         assertThat(validated.get("adjustments").get(0).get("type").asText()).isEqualTo("CAPPED");
+        assertThat(validated.get("lines").get(0).get("vatPercentage").asDouble()).isPositive();
+        assertThat(validated.get("lines").get(0).get("imageUrl").asText()).isNotBlank();
+    }
+
+    @Test
+    void guestValidateReturnsVatPercentageAndImage() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.sharedPublishedProduct(admin, 3);
+        JsonNode line = http.postJson(
+                "/api/v1/cart/validate",
+                null,
+                """
+                        {"lines":[{"productId":"%s","quantity":1}]}
+                        """.formatted(product.id()),
+                200).get("lines").get(0);
+        assertThat(line.get("vatPercentage").asDouble()).isPositive();
+        assertThat(line.get("imageUrl").asText()).isNotBlank();
+        assertThat(line.get("priceTtc").decimalValue()).isPositive();
     }
 
     @Test
