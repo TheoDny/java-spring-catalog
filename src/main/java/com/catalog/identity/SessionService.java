@@ -90,7 +90,7 @@ public class SessionService {
                 .httpOnly(true)
                 .secure(properties.session().cookieSecure())
                 .path("/")
-                .sameSite("Lax")
+                .sameSite(SessionCookies.sameSite(properties.session().cookieSameSite(), properties.session().cookieSecure()))
                 .maxAge(clear ? Duration.ZERO : ABSOLUTE_TTL)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());

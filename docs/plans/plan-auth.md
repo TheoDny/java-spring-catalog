@@ -44,7 +44,7 @@ Write tests on the **same feature branch** as the API. Use **JUnit** with Spring
 
 ## Shared prerequisites (do first)
 
-1. Opaque HTTP-only session cookie (`SESSION_COOKIE_NAME`, default `catalog_session`). No Bearer JWT.
+1. Opaque HTTP-only session cookie (`SESSION_COOKIE_NAME`, default `catalog_session`). SameSite `Lax` by default (`SESSION_COOKIE_SAME_SITE`). Use `None` only with `SESSION_COOKIE_SECURE=true` when the SPA is a different site than the API. Prefer a same-origin reverse proxy. No Bearer JWT.
 2. Session row: hashed secret, account, IP, YAUAA-parsed UA (device, browser, OS, coarse label), `acceptLanguage`, IANA timezone, start/last-seen, revocation flag. Never store raw secret, geolocation, or fingerprint (§2.7).
 3. Email uniqueness across **all** accounts (§2.2, §22.2).
 4. Mutating requests require header `X-Catalog-Request: 1`; missing → `400`.

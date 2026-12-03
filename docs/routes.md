@@ -47,7 +47,7 @@ Error JSON is always:
 | IDs             | UUID v7 strings. Path tokens are secrets, never emails or order references.                                                                           |
 | Money           | JSON numbers are **euros** with at most two decimals. `3.49` = €3.49, `349` = €349. Catalog query params use the same unit (`priceMin=10` → €10.00). Stored as `numeric(12, 2)`. |
 | Time            | ISO-8601 timestamps with offset.                                                                                                                      |
-| Auth cookie     | HTTP-only `SESSION_COOKIE_NAME` (default `catalog_session`). No Bearer JWT.                                                                           |
+| Auth cookie     | HTTP-only `SESSION_COOKIE_NAME` (default `catalog_session`). SameSite `SESSION_COOKIE_SAME_SITE` (default `Lax`; `None` requires Secure). No Bearer JWT. |
 | CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400` `CSRF`.                                    |
 | Session extras  | Capture `Accept-Language` and optional `X-Time-Zone` (IANA) on login and later authenticated calls.                                                   |
 | Pagination      | Query `page` (1-based, default `1`). Page size is **fixed per resource**. If `page` is past the last page, return the last valid page (catalog §6.5). |
