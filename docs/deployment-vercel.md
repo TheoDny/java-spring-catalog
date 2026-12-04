@@ -39,8 +39,11 @@ credentials from `.env.example`.
 | `ADMIN_PASSWORD` | Unique, strong initial administrator password |
 | `EMAIL_ENABLED` | `false` until production SMTP is configured |
 
-Spring Boot runs Flyway migrations at startup. The database user must be allowed
-to create or update the application's schema.
+Spring Boot runs Flyway before JPA uses the schema. Lazy bean initialization is
+enabled to let the container bind to Vercel's port within its startup window;
+the first data-backed request on a cold instance can take longer while Flyway
+and JPA initialize. The database user must be allowed to create or update the
+application's schema.
 
 When connecting the Neon resource to Vercel, select the API project's Production
 environment. The integration supplies the host, database name, user and password

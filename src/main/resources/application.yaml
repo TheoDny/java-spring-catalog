@@ -4,6 +4,8 @@ server:
 spring:
   application:
     name: java-spring-catalog
+  main:
+    lazy-initialization: true
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:${PGHOST:127.0.0.1}}/${POSTGRES_DATABASE:${PGDATABASE:catalog}}?sslmode=require}
     username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER:${PGUSER:catalog}}}
