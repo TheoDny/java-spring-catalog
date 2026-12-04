@@ -239,6 +239,37 @@ class CheckoutIT extends AbstractPostgresIT {
     }
 
     @Test
+    void checkoutMergesDuplicateProductLinesBeforeStockCheck() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 5);
+        String email = ItClient.uniqueEmail("dup-lines");
+        JsonNode preview = http.postJson(
+                "/api/v1/checkout/preview",
+                null,
+                """
+                        {
+                          "email": "%s",
+                          "lines": [
+                            {"productId": "%s", "quantity": 3},
+                            {"productId": "%s", "quantity": 3}
+                          ],
+                          "address": {
+                            "fullName": "Ada Lovelace",
+                            "line1": "1 rue test",
+                            "line2": null,
+                            "city": "Paris",
+                            "postalCode": "75001",
+                            "country": "FR"
+                          }
+                        }
+                        """.formatted(email, product.id(), product.id()),
+                200);
+        assertThat(preview.get("lines")).hasSize(1);
+        assertThat(preview.get("lines").get(0).get("quantity").asInt()).isEqualTo(5);
+        assertThat(preview.get("adjustments").get(0).get("type").asText()).isEqualTo("CAPPED");
+    }
+
+    @Test
     void guestRejectsMalformedEmail() throws Exception {
         JsonNode error = http.postJson(
                 "/api/v1/checkout/preorders",
