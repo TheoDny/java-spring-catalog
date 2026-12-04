@@ -3,6 +3,7 @@ package com.catalog.identity;
 import java.io.IOException;
 
 import org.springframework.http.HttpHeaders;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
@@ -22,7 +23,7 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
     private final SessionService sessionService;
     private final AppProperties properties;
 
-    public SessionAuthenticationFilter(SessionService sessionService, AppProperties properties) {
+    public SessionAuthenticationFilter(@Lazy SessionService sessionService, AppProperties properties) {
         this.sessionService = sessionService;
         this.properties = properties;
     }

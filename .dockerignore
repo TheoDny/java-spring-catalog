@@ -1,0 +1,12 @@
+.git
+.gradle
+build
+.env
+*.log
+.trail
+.jindexer
+.cursor
+.claude
+.vscode
+docs
+tools

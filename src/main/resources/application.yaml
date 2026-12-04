@@ -1,13 +1,15 @@
 server:
-  port: ${SERVER_PORT:8080}
+  port: ${PORT:${SERVER_PORT:8080}}
 
 spring:
   application:
     name: java-spring-catalog
+  main:
+    lazy-initialization: true
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://127.0.0.1:5432/catalog}
-    username: ${SPRING_DATASOURCE_USERNAME:catalog}
-    password: ${SPRING_DATASOURCE_PASSWORD:catalog}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://${POSTGRES_HOST:${PGHOST:127.0.0.1}}/${POSTGRES_DATABASE:${PGDATABASE:catalog}}?sslmode=require}
+    username: ${SPRING_DATASOURCE_USERNAME:${POSTGRES_USER:${PGUSER:catalog}}}
+    password: ${SPRING_DATASOURCE_PASSWORD:${POSTGRES_PASSWORD:${PGPASSWORD:catalog}}}
   jpa:
     hibernate:
       ddl-auto: validate
