@@ -59,7 +59,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint((req, res, e) -> write(res, 401, ErrorCode.UNAUTHENTICATED, "Authentication required."))
                         .accessDeniedHandler((req, res, e) -> write(res, 403, ErrorCode.FORBIDDEN, "Not allowed.")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/health", "/api/v1/api-docs/**", "/api/v1/swagger-ui/**").permitAll()
+                        .requestMatchers("/api/v1/health").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/home", "/api/v1/categories", "/api/v1/catalog/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/cart/validate").permitAll()
