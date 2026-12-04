@@ -59,6 +59,11 @@ public class StaffInvitationService {
     public Map<String, Object> create(StaffInvitationDto.CreateRequest request) {
         SecurityHelper.requireManagerPlus();
         Account inviter = accounts.findById(SecurityHelper.requirePrincipal().accountId()).orElseThrow(Errors::notFound);
+        if (request.role() == null
+                || request.role() == AccountRole.ADMIN
+                || request.role() == AccountRole.CUSTOMER) {
+            throw Errors.forbidden();
+        }
         if (request.role() == AccountRole.MANAGER && inviter.getRole() != AccountRole.ADMIN) {
             throw Errors.forbidden();
         }
