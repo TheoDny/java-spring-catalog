@@ -165,6 +165,9 @@ public class StorefrontService {
         if (availability != null && !availability.equals("IN_STOCK")) {
             throw Errors.validation("Invalid availability.");
         }
+        if (priceMin != null && priceMax != null && priceMin.compareTo(priceMax) > 0) {
+            throw Errors.validation("Invalid price range.");
+        }
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             predicates.add(cb.isTrue(root.get("published")));
