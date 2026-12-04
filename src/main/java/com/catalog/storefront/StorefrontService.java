@@ -121,7 +121,7 @@ public class StorefrontService {
         Page<Product> result = Pagination.load(page, PAGE_SIZE, sortOrder(sort), p -> products.findAll(spec, p));
         List<Map<String, Object>> items = result.getContent().stream().map(this::summary).toList();
         PageResponse<Map<String, Object>> pageBody =
-                Pagination.of(effective, PAGE_SIZE, result.getTotalElements(), items);
+                Pagination.of(page, PAGE_SIZE, result.getTotalElements(), items);
         return new CatalogPageResponse(
                 pageBody.page(),
                 pageBody.pageCount(),
