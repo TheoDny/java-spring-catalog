@@ -162,6 +162,7 @@ public class AuthService {
         Account account = token.getAccount();
         account.setPasswordHash(passwordEncoder.encode(request.password()));
         token.setUsedAt(Instant.now());
+        sessionService.revokeAll(account.getId());
     }
 
     @Transactional(readOnly = true)
