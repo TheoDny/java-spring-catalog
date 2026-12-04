@@ -20,6 +20,7 @@ public class MeService {
 
     private final AccountRepository accounts;
     private final SessionRepository sessions;
+    private final SessionService sessionService;
     private final AccountViewService accountViewService;
     private final PasswordEncoder passwordEncoder;
     private final SaleOrderRepository orders;
@@ -28,12 +29,14 @@ public class MeService {
     public MeService(
             AccountRepository accounts,
             SessionRepository sessions,
+            SessionService sessionService,
             AccountViewService accountViewService,
             PasswordEncoder passwordEncoder,
             SaleOrderRepository orders,
             ImageStorageService images) {
         this.accounts = accounts;
         this.sessions = sessions;
+        this.sessionService = sessionService;
         this.accountViewService = accountViewService;
         this.passwordEncoder = passwordEncoder;
         this.orders = orders;
@@ -87,6 +90,7 @@ public class MeService {
             throw Errors.of(HttpStatus.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS, "Invalid password.");
         }
         account.setPasswordHash(passwordEncoder.encode(request.password()));
+        sessionService.revokeAllExcept(account.getId(), SecurityHelper.requirePrincipal().sessionId());
     }
 
     @Transactional

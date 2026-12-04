@@ -94,4 +94,25 @@ class MeIT extends AbstractPostgresIT {
         mockMvc.perform(get("/api/v1/me").cookie(first)).andExpect(status().isUnauthorized());
         http.deleteJson("/api/v1/me/sessions/" + currentId, second, 409);
     }
+
+    @Test
+    void patchPasswordRevokesOtherSessions() throws Exception {
+        String email = ItClient.uniqueEmail("pwd");
+        http.register(email, "Password1!");
+        Cookie first = http.login(email, "Password1!");
+        Cookie second = http.login(email, "Password1!");
+        http.patchJson(
+                "/api/v1/me/password",
+                second,
+                """
+                        {
+                          "currentPassword": "Password1!",
+                          "password": "Password2!",
+                          "passwordConfirmation": "Password2!"
+                        }
+                        """,
+                204);
+        mockMvc.perform(get("/api/v1/me").cookie(first)).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/me").cookie(second)).andExpect(status().isOk());
+    }
 }

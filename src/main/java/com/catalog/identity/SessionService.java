@@ -87,14 +87,14 @@ public class SessionService {
     }
 
     @Transactional
-    public void revokeAll(java.util.UUID accountId) {
+    public void revokeAll(UUID accountId) {
         Instant now = Instant.now();
         sessions.findByAccountIdAndRevokedAtIsNullOrderByStartedAtDesc(accountId)
                 .forEach(session -> session.setRevokedAt(now));
     }
 
     @Transactional
-    public void revokeAllExcept(java.util.UUID accountId, java.util.UUID keepSessionId) {
+    public void revokeAllExcept(UUID accountId, UUID keepSessionId) {
         Instant now = Instant.now();
         sessions.findByAccountIdAndRevokedAtIsNullOrderByStartedAtDesc(accountId).stream()
                 .filter(session -> !session.getId().equals(keepSessionId))
