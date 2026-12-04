@@ -19,6 +19,7 @@ public enum ErrorCode {
     VAT_IN_USE,
     CANCEL_NOT_ALLOWED,
     CSRF,
+    RATE_LIMITED,
     DEFAULT_ADDRESS,
     LAST_ADDRESS,
     SKU_TAKEN,

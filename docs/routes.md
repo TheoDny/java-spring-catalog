@@ -397,6 +397,7 @@ Empty body (even when the email is unknown).
 | HTTP | Code | When |
 | --- | --- | --- |
 | `400` | `VALIDATION` | Missing/invalid email format |
+| `429` | `RATE_LIMITED` | More than five requests from the same IP in 15 minutes. `details.retryAfterSeconds` |
 
 ---
 

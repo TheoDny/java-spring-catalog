@@ -14,6 +14,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.catalog.cart.CartDto;
 import com.catalog.cart.CartService;
+import com.catalog.common.SlidingWindowRateLimiter;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
 import com.catalog.config.AppProperties;
@@ -45,6 +46,7 @@ public class AuthService {
     private final MailService mailService;
     private final AppProperties properties;
     private final ImageStorageService images;
+    private final SlidingWindowRateLimiter rateLimiter;
 
     public AuthService(
             AccountRepository accounts,
@@ -58,7 +60,8 @@ public class AuthService {
             InvitationRepository invitations,
             MailService mailService,
             AppProperties properties,
-            ImageStorageService images) {
+            ImageStorageService images,
+            SlidingWindowRateLimiter rateLimiter) {
         this.accounts = accounts;
         this.passwordEncoder = passwordEncoder;
         this.sessionService = sessionService;
@@ -71,6 +74,7 @@ public class AuthService {
         this.mailService = mailService;
         this.properties = properties;
         this.images = images;
+        this.rateLimiter = rateLimiter;
     }
 
     @Transactional
@@ -132,7 +136,9 @@ public class AuthService {
     }
 
     @Transactional
-    public void requestPasswordReset(AuthDto.PasswordResetRequest request) {
+    public void requestPasswordReset(AuthDto.PasswordResetRequest request, HttpServletRequest http) {
+        String ip = http.getRemoteAddr() == null ? "unknown" : http.getRemoteAddr();
+        rateLimiter.check("password-reset:" + ip, 5, Duration.ofMinutes(15));
         String email = normalizeEmail(request.email());
         accounts.findByEmailIgnoreCase(email).ifPresent(account -> {
             resetTokens.findByAccountIdAndUsedAtIsNull(account.getId()).forEach(t -> t.setUsedAt(Instant.now()));
