@@ -1,11 +1,15 @@
 package com.catalog.order;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.catalog.Product;
+import com.catalog.catalog.ProductRepository;
 import com.catalog.common.error.Errors;
 import com.catalog.identity.TokenHasher;
 
@@ -13,6 +17,7 @@ import com.catalog.identity.TokenHasher;
 public class GuestOrderService {
 
     private final SaleOrderRepository orders;
+    private final ProductRepository products;
     private final TokenHasher tokenHasher;
     private final OrderViewService views;
     private final OrderPaymentService payment;
@@ -20,11 +25,13 @@ public class GuestOrderService {
 
     public GuestOrderService(
             SaleOrderRepository orders,
+            ProductRepository products,
             TokenHasher tokenHasher,
             OrderViewService views,
             OrderPaymentService payment,
             OrderCancellationService cancellation) {
         this.orders = orders;
+        this.products = products;
         this.tokenHasher = tokenHasher;
         this.views = views;
         this.payment = payment;
@@ -47,10 +54,15 @@ public class GuestOrderService {
     @Transactional
     public Map<String, Object> cancel(String token) {
         SaleOrder order = requireUnpaid(token);
-        List<Map<String, Object>> restored = order.getLines().stream()
-                .map(line -> Map.<String, Object>of("productId", line.getProduct().getId(), "quantity", line.getQuantity()))
+        List<RestoredLine> snapshot = order.getLines().stream()
+                .map(line -> new RestoredLine(line.getProduct().getId(), line.getQuantity()))
                 .toList();
         cancellation.hardDeletePreorder(order);
+        List<Map<String, Object>> restored = new ArrayList<>();
+        for (RestoredLine line : snapshot) {
+            int stock = products.findById(line.productId()).map(Product::getStockQuantity).orElse(0);
+            restored.add(Map.of("productId", line.productId(), "quantity", Math.min(line.quantity(), Math.max(stock, 0))));
+        }
         return Map.of("deleted", true, "restoredLines", restored);
     }
 
@@ -58,5 +70,8 @@ public class GuestOrderService {
         return orders.findByUnpaidTokenHash(tokenHasher.hash(token))
                 .filter(o -> o.getStatus() == SaleOrderStatus.PREORDER)
                 .orElseThrow(Errors::notFound);
+    }
+
+    private record RestoredLine(UUID productId, int quantity) {
     }
 }

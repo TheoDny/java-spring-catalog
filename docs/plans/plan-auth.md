@@ -16,7 +16,7 @@ Related frontend plan: [plan-auth.md](../../../vue-catalog/docs/plans/plan-auth.
 | Spec | §2.1–2.3, §2.8–2.10, §12.8, §19, §20.1, §21, §22.1–22.2, §23.6 |
 | API | [routes.md](../routes.md) **Auth** — `POST /api/v1/auth/register` through `POST /api/v1/auth/invitations/{token}/accept` |
 | Conventions | [routes.md](../routes.md) **Conventions**: cookie session, CSRF `X-Catalog-Request: 1`, `Accept-Language`, `X-Time-Zone` |
-| Schema | [`schema.sql`](../schema.sql) accounts, sessions, password-reset tokens, invitations, outbound emails |
+| Schema | Flyway `src/main/resources/db/migration/` accounts, sessions, password-reset tokens, invitations, outbound emails |
 | Visuals (client) | `../../../vue-catalog/docs/visuals/auth-login-*.html`, `auth-register-*.html`, `auth-forgot-password-*.html`, `auth-reset-password-*.html`, `auth-invitation-*.html`, `states-errors-access-desktop.html` |
 
 ---

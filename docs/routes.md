@@ -3,7 +3,7 @@
 Anticipated contract for the Spring Boot API (`java-spring-catalog`).
 Paths, bodies, and error codes may change during development; behaviour must stay
 aligned with [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md) and
-[`schema.sql`](schema.sql).
+Flyway migrations in `src/main/resources/db/migration/`.
 
 The Vue SPA is the only client. Browser routes such as `/catalog` or `/orders/:token`
 are **not** API paths. Emails contain SPA URLs built from `APP_PUBLIC_BASE_URL`.
@@ -157,8 +157,7 @@ Omit `stockQuantity` when stock ≥ 6.
 
 ### Schema note (carts)
 
-`schema.sql` trigger `carts_require_customer` currently allows carts only for `CUSTOMER`.
-The spec also needs a server cart for Employee+. Change that trigger in a later explained schema edit before implementing staff carts.
+Flyway `V2__carts_staff.sql` allows a server cart for Customer and Employee+.
 
 ---
 

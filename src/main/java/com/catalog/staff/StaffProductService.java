@@ -85,7 +85,8 @@ public class StaffProductService {
             int page) {
         SecurityHelper.requireEmployeePlus();
         Specification<Product> spec = listSpec(q, category, published, stock, supplier);
-        Page<Product> result = products.findAll(spec, Pagination.page(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "updatedAt")));
+        Page<Product> result = Pagination.load(
+                page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "updatedAt"), p -> products.findAll(spec, p));
         return Pagination.of(
                 page,
                 PAGE_SIZE,

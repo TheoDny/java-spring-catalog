@@ -102,6 +102,44 @@ class CartIT extends AbstractPostgresIT {
     }
 
     @Test
+    void mergeReportsHiddenGuestLines() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 3);
+        JsonNode staff = http.getJson("/api/v1/staff/products/" + product.id(), admin, 200);
+        http.postJson(
+                "/api/v1/staff/products/" + product.id() + "/unpublish",
+                admin,
+                """
+                        {"version":%d}
+                        """.formatted(staff.get("version").asInt()),
+                200);
+        Cookie customer = http.register(ItClient.uniqueEmail("merge-hidden"), "Password1!");
+        JsonNode merged = http.postJson(
+                "/api/v1/cart/merge",
+                customer,
+                """
+                        {"lines":[{"productId":"%s","quantity":1}]}
+                        """.formatted(product.id()),
+                200);
+        assertThat(merged.get("adjustments").get(0).get("type").asText()).isEqualTo("REMOVED_HIDDEN");
+    }
+
+    @Test
+    void guestValidateReportsOutOfStockAsUnavailable() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 0);
+        JsonNode validated = http.postJson(
+                "/api/v1/cart/validate",
+                null,
+                """
+                        {"lines":[{"productId":"%s","quantity":2}]}
+                        """.formatted(product.id()),
+                200);
+        assertThat(validated.get("lines").get(0).get("selectable").asBoolean()).isFalse();
+        assertThat(validated.get("adjustments").get(0).get("type").asText()).isEqualTo("REMOVED_UNAVAILABLE");
+    }
+
+    @Test
     void addLineOnEmptyStockIs422() throws Exception {
         Cookie admin = http.loginAdmin();
         SellableProduct product = fixtures.publishedProduct(admin, 0);

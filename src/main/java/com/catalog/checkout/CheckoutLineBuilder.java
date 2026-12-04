@@ -2,7 +2,10 @@ package com.catalog.checkout;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -33,33 +36,38 @@ public class CheckoutLineBuilder {
         if (lines == null || lines.isEmpty()) {
             throw Errors.validation("Lines required.");
         }
+        Map<UUID, Integer> merged = new LinkedHashMap<>();
+        for (CheckoutDto.LineInput input : lines) {
+            if (input.quantity() < 1) {
+                throw Errors.validation("Invalid quantity.");
+            }
+            merged.merge(input.productId(), input.quantity(), Integer::sum);
+        }
         List<CheckoutDto.PreviewLine> preview = new ArrayList<>();
         List<CartDto.CartAdjustment> adjustments = new ArrayList<>();
         BigDecimal totalHt = BigDecimal.ZERO;
         BigDecimal totalVat = BigDecimal.ZERO;
         BigDecimal totalTtc = BigDecimal.ZERO;
-        for (CheckoutDto.LineInput input : lines) {
-            if (input.quantity() < 1) {
-                throw Errors.validation("Invalid quantity.");
-            }
-            Product product = products.findById(input.productId()).orElseThrow(Errors::notFound);
+        for (Map.Entry<UUID, Integer> entry : merged.entrySet()) {
+            int requestedQty = entry.getValue();
+            Product product = products.findById(entry.getKey()).orElseThrow(Errors::notFound);
             if (!product.isPublished()) {
                 if (failOnStock) {
                     throw Errors.of(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.PRODUCT_HIDDEN, "Product not available.");
                 }
-                adjustments.add(new CartDto.CartAdjustment(input.productId(), "REMOVED_HIDDEN", input.quantity(), 0));
+                adjustments.add(new CartDto.CartAdjustment(product.getId(), "REMOVED_HIDDEN", requestedQty, 0));
                 continue;
             }
-            int qty = input.quantity();
+            int qty = requestedQty;
             if (qty > product.getStockQuantity()) {
                 if (product.getStockQuantity() <= 0) {
                     if (failOnStock) {
                         throw Errors.of(HttpStatus.UNPROCESSABLE_ENTITY, ErrorCode.STOCK_INSUFFICIENT, "Insufficient stock.");
                     }
-                    adjustments.add(new CartDto.CartAdjustment(input.productId(), "REMOVED_UNAVAILABLE", qty, 0));
+                    adjustments.add(new CartDto.CartAdjustment(product.getId(), "REMOVED_UNAVAILABLE", qty, 0));
                     continue;
                 }
-                adjustments.add(new CartDto.CartAdjustment(input.productId(), "CAPPED", qty, product.getStockQuantity()));
+                adjustments.add(new CartDto.CartAdjustment(product.getId(), "CAPPED", qty, product.getStockQuantity()));
                 qty = product.getStockQuantity();
             }
             BigDecimal vatPct = product.getVatRate().getPercentage();
