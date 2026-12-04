@@ -19,7 +19,7 @@ credentials from `.env.example`.
 
 | Variable | Production value |
 | --- | --- |
-| `POSTGRES_URL_NON_POOLING` | Neon integration's direct PostgreSQL URL; Spring Boot uses it as a fallback for `SPRING_DATASOURCE_URL` |
+| `POSTGRES_URL_NON_POOLING` | Neon integration's direct PostgreSQL URL; Spring Boot adds the required `jdbc:` prefix when `SPRING_DATASOURCE_URL` is unset |
 | `POSTGRES_USER` | Neon integration's database user; fallback for `SPRING_DATASOURCE_USERNAME` |
 | `POSTGRES_PASSWORD` | Neon integration's database password; fallback for `SPRING_DATASOURCE_PASSWORD` |
 | `S3_ENDPOINT` | Provider's S3 API endpoint |
@@ -43,8 +43,11 @@ to create or update the application's schema.
 
 When connecting the Neon resource to Vercel, select the API project's Production
 environment. The integration creates the three variables above as secrets. Do
-not copy the password or URL into source control. Explicit `SPRING_DATASOURCE_*`
-variables, if present, take precedence over the Neon fallbacks.
+not copy the password or URL into source control. An explicit
+`SPRING_DATASOURCE_URL`, if present, takes precedence over Neon; otherwise the
+application converts Neon's `postgresql://` URL to the JDBC form Spring Boot
+requires. `SPRING_DATASOURCE_USERNAME` and `SPRING_DATASOURCE_PASSWORD`, if set,
+also take precedence over the Neon fallbacks.
 
 ## Frontend connection
 
