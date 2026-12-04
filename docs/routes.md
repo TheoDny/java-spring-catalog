@@ -1440,6 +1440,7 @@ Customer omits `unpaidToken`.
 | `409` | `EMAIL_IS_STAFF` | Guest email is Employee+ |
 | `409` | `PREORDER_LIMIT` | Customer already has three unpaid `PREORDER`s. `details`: `{ "limit", "count", "expiresAt", "preorders": [{ "orderId", "reference", "createdAt", "expiresAt" }] }` |
 | `422` | `STOCK_INSUFFICIENT` / `PRODUCT_HIDDEN` | Revalidation failed |
+| `429` | `RATE_LIMITED` | Guest: more than five preorders for the same email in 15 minutes |
 
 Guest replacement of a previous unpaid `PREORDER` runs only if the new order can be created (§12.5).
 
@@ -3534,6 +3535,7 @@ Empty body.
 | `OUT_OF_STOCK` | 422 |
 | `PRODUCT_HIDDEN` | 422 |
 | `EXPIRED` | 422 |
+| `RATE_LIMITED` | 429 |
 
 ---
 

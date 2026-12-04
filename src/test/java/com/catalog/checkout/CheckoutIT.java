@@ -239,6 +239,19 @@ class CheckoutIT extends AbstractPostgresIT {
     }
 
     @Test
+    void guestPreorderIsRateLimitedPerEmail() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 1);
+        String email = ItClient.uniqueEmail("guest-rl");
+        String body = CatalogFixtures.guestAddressJson(email, product.id(), 1);
+        for (int i = 0; i < 5; i++) {
+            http.postJson("/api/v1/checkout/preorders", null, body, 201);
+        }
+        JsonNode denied = http.postJson("/api/v1/checkout/preorders", null, body, 429);
+        assertThat(denied.path("error").path("code").asText()).isEqualTo("RATE_LIMITED");
+    }
+
+    @Test
     void guestRejectsMalformedEmail() throws Exception {
         JsonNode error = http.postJson(
                 "/api/v1/checkout/preorders",

@@ -1,5 +1,6 @@
 package com.catalog.checkout;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,6 +20,7 @@ import com.catalog.cart.CartRepository;
 import com.catalog.checkout.CheckoutLineBuilder.BuiltLines;
 import com.catalog.common.Emails;
 import com.catalog.common.SecurityHelper;
+import com.catalog.common.SlidingWindowRateLimiter;
 import com.catalog.common.error.ApiException;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
@@ -53,6 +55,7 @@ public class CheckoutService {
     private final OrderCancellationService cancellation;
     private final MailService mail;
     private final AppProperties properties;
+    private final SlidingWindowRateLimiter rateLimiter;
 
     public CheckoutService(
             CheckoutLineBuilder lineBuilder,
@@ -65,7 +68,8 @@ public class CheckoutService {
             CartRepository carts,
             OrderCancellationService cancellation,
             MailService mail,
-            AppProperties properties) {
+            AppProperties properties,
+            SlidingWindowRateLimiter rateLimiter) {
         this.lineBuilder = lineBuilder;
         this.addresses = addresses;
         this.accounts = accounts;
@@ -77,6 +81,7 @@ public class CheckoutService {
         this.cancellation = cancellation;
         this.mail = mail;
         this.properties = properties;
+        this.rateLimiter = rateLimiter;
     }
 
     @Transactional(readOnly = true)
@@ -114,6 +119,7 @@ public class CheckoutService {
                 }
                 throw Errors.conflict(ErrorCode.EMAIL_IS_STAFF, "Email belongs to staff.");
             }
+            rateLimiter.check("guest-preorder:" + resolved.email().toLowerCase(), 5, Duration.ofMinutes(15));
         } else {
             List<SaleOrder> unpaid = orders.findCustomerPreorders(resolved.customer().getId());
             if (unpaid.size() >= CUSTOMER_UNPAID_PREORDER_LIMIT) {
