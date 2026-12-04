@@ -174,6 +174,8 @@ public class CartService {
             int stock = product.getStockQuantity();
             int qty = input.quantity();
             if (stock <= 0) {
+                adjustments.add(new CartDto.CartAdjustment(
+                        input.productId(), "REMOVED_UNAVAILABLE", qty, 0));
                 out.add(lineResponse(product, qty, false));
                 continue;
             }
@@ -200,6 +202,8 @@ public class CartService {
             }
             int stock = product.getStockQuantity();
             if (stock <= 0) {
+                adjustments.add(new CartDto.CartAdjustment(
+                        line.getProductId(), "REMOVED_UNAVAILABLE", line.getQuantity(), 0));
                 continue;
             }
             if (line.getQuantity() > stock) {

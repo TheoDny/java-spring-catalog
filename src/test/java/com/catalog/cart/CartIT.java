@@ -102,6 +102,21 @@ class CartIT extends AbstractPostgresIT {
     }
 
     @Test
+    void guestValidateReportsOutOfStockAsUnavailable() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 0);
+        JsonNode validated = http.postJson(
+                "/api/v1/cart/validate",
+                null,
+                """
+                        {"lines":[{"productId":"%s","quantity":2}]}
+                        """.formatted(product.id()),
+                200);
+        assertThat(validated.get("lines").get(0).get("selectable").asBoolean()).isFalse();
+        assertThat(validated.get("adjustments").get(0).get("type").asText()).isEqualTo("REMOVED_UNAVAILABLE");
+    }
+
+    @Test
     void addLineOnEmptyStockIs422() throws Exception {
         Cookie admin = http.loginAdmin();
         SellableProduct product = fixtures.publishedProduct(admin, 0);
