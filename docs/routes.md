@@ -48,7 +48,7 @@ Error JSON is always:
 | Money           | JSON numbers are **euros** with at most two decimals. `3.49` = €3.49, `349` = €349. Catalog query params use the same unit (`priceMin=10` → €10.00). Stored as `numeric(12, 2)`. |
 | Time            | ISO-8601 timestamps with offset.                                                                                                                      |
 | Auth cookie     | HTTP-only `SESSION_COOKIE_NAME` (default `catalog_session`). SameSite `SESSION_COOKIE_SAME_SITE` (default `Lax`; `None` requires Secure). No Bearer JWT. |
-| CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400` `CSRF`.                                    |
+| CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400` `CSRF`. `CORS_ALLOWED_ORIGINS` must be explicit SPA origins; `*` is ignored because the session cookie uses credentials. |
 | Session extras  | Capture `Accept-Language` and optional `X-Time-Zone` (IANA) on login and later authenticated calls.                                                   |
 | Pagination      | Query `page` (1-based, default `1`). Page size is **fixed per resource**. If `page` is past the last page, return the last valid page (catalog §6.5). |
 | Optimistic lock | Resources with `version` require that integer on writes. Mismatch → `409` `VERSION_CONFLICT`.                                                         |
