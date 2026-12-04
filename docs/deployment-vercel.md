@@ -19,9 +19,9 @@ credentials from `.env.example`.
 
 | Variable | Production value |
 | --- | --- |
-| `SPRING_DATASOURCE_URL` | PostgreSQL JDBC URL with TLS, e.g. the provider's IPv4/session-pooler URL |
-| `SPRING_DATASOURCE_USERNAME` | Database user |
-| `SPRING_DATASOURCE_PASSWORD` | Database password |
+| `POSTGRES_URL_NON_POOLING` | Neon integration's direct PostgreSQL URL; Spring Boot uses it as a fallback for `SPRING_DATASOURCE_URL` |
+| `POSTGRES_USER` | Neon integration's database user; fallback for `SPRING_DATASOURCE_USERNAME` |
+| `POSTGRES_PASSWORD` | Neon integration's database password; fallback for `SPRING_DATASOURCE_PASSWORD` |
 | `S3_ENDPOINT` | Provider's S3 API endpoint |
 | `S3_REGION` | Provider's S3 region (`auto` for Cloudflare R2) |
 | `S3_PATH_STYLE` | `true` |
@@ -40,6 +40,11 @@ credentials from `.env.example`.
 
 Spring Boot runs Flyway migrations at startup. The database user must be allowed
 to create or update the application's schema.
+
+When connecting the Neon resource to Vercel, select the API project's Production
+environment. The integration creates the three variables above as secrets. Do
+not copy the password or URL into source control. Explicit `SPRING_DATASOURCE_*`
+variables, if present, take precedence over the Neon fallbacks.
 
 ## Frontend connection
 
