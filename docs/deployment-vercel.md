@@ -1,0 +1,55 @@
+# Vercel deployment
+
+This API can be deployed on Vercel's beta Container Runtime using the root
+`Dockerfile`. The container is stateless; PostgreSQL and S3-compatible storage
+must be external services.
+
+## Vercel project
+
+- Import this repository and use the `develop` branch.
+- Select the **Container** framework preset if Vercel does not select it
+  automatically from the root `Dockerfile`.
+- Set `PORT=8080` so Spring Boot and the container runtime use the same port.
+- Keep `APP_SEED_DEMO=false` in production.
+
+## Runtime environment
+
+Configure these values in the Vercel project. Do not copy the development
+credentials from `.env.example`.
+
+| Variable | Production value |
+| --- | --- |
+| `SPRING_DATASOURCE_URL` | PostgreSQL JDBC URL with TLS, e.g. the provider's IPv4/session-pooler URL |
+| `SPRING_DATASOURCE_USERNAME` | Database user |
+| `SPRING_DATASOURCE_PASSWORD` | Database password |
+| `S3_ENDPOINT` | Provider's S3 API endpoint |
+| `S3_REGION` | Provider's S3 region (`auto` for Cloudflare R2) |
+| `S3_PATH_STYLE` | `true` |
+| `S3_ACCESS_KEY` | S3 access key with access to the catalog buckets |
+| `S3_SECRET_ACCESS_KEY` | S3 secret key |
+| `S3_BUCKET_PUBLIC` | Public catalog media bucket |
+| `S3_BUCKET_PRIVATE` | Private media bucket |
+| `S3_PUBLIC_BASE_URL` | Public HTTPS base URL for the public bucket |
+| `APP_PUBLIC_BASE_URL` | The deployed Vue storefront URL |
+| `CORS_ALLOWED_ORIGINS` | The exact deployed Vue storefront origin |
+| `SESSION_COOKIE_SECURE` | `true` |
+| `SESSION_COOKIE_SAME_SITE` | `Lax` when the frontend proxies `/api` on the same origin |
+| `ADMIN_EMAIL` | Initial administrator email |
+| `ADMIN_PASSWORD` | Unique, strong initial administrator password |
+| `EMAIL_ENABLED` | `false` until production SMTP is configured |
+
+Spring Boot runs Flyway migrations at startup. The database user must be allowed
+to create or update the application's schema.
+
+## Frontend connection
+
+The Vue app should request the API from its own origin (`VITE_API_BASE_URL`
+empty), and Vercel should rewrite `/api/:path*` to this API project's production
+origin. This keeps the session cookie first-party and preserves the API's
+`SameSite=Lax` configuration. Set `VITE_PUBLIC_MEDIA_BASE_URL` to the public
+media HTTPS URL if the API returns media keys without a complete image URL.
+
+The free Supabase database tier has a 500 MB database limit and can pause after
+a week of low activity. Cloudflare R2's free allowance currently includes
+10 GB-month of Standard storage with no egress fees. Both quotas and provider
+terms can change; check usage before relying on them for live customers.
