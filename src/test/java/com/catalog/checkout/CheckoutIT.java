@@ -198,6 +198,20 @@ class CheckoutIT extends AbstractPostgresIT {
     }
 
     @Test
+    void guestReplaceReleasesOldReservationBeforeStockCheck() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 5);
+        String email = ItClient.uniqueEmail("guest-replace");
+        String body = CatalogFixtures.guestAddressJson(email, product.id(), 5);
+        JsonNode first = http.postJson("/api/v1/checkout/preorders", null, body, 201);
+        assertThat(first.get("status").asText()).isEqualTo("PREORDER");
+        JsonNode second = http.postJson("/api/v1/checkout/preorders", null, body, 201);
+        assertThat(second.get("id").asText()).isNotEqualTo(first.get("id").asText());
+        assertThat(second.get("status").asText()).isEqualTo("PREORDER");
+        http.getJson("/api/v1/preorders/unpaid/" + first.get("unpaidToken").asText(), null, 404);
+    }
+
+    @Test
     void guestRejectsMalformedEmail() throws Exception {
         JsonNode error = http.postJson(
                 "/api/v1/checkout/preorders",
