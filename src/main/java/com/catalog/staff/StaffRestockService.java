@@ -79,7 +79,8 @@ public class StaffRestockService {
             }
         }
         Specification<RestockOrder> spec = listSpec(statusEnum, q);
-        Page<RestockOrder> result = restocks.findAll(spec, Pagination.page(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
+        Page<RestockOrder> result = Pagination.load(
+                page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt"), p -> restocks.findAll(spec, p));
         return Pagination.of(page, PAGE_SIZE, result.getTotalElements(), result.getContent().stream().map(this::summary).toList());
     }
 

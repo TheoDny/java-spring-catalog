@@ -155,6 +155,16 @@ class StaffCatalogIT extends AbstractPostgresIT {
     }
 
     @Test
+    void staffProductListClampsPastLastPage() throws Exception {
+        Cookie admin = http.loginAdmin();
+        fixtures.publishedProduct(admin, 1);
+        JsonNode first = http.getJson("/api/v1/staff/products?page=1", admin, 200);
+        JsonNode clamped = http.getJson("/api/v1/staff/products?page=999", admin, 200);
+        assertThat(clamped.get("page").asInt()).isEqualTo(first.get("pageCount").asInt());
+        assertThat(clamped.get("items")).isNotEmpty();
+    }
+
+    @Test
     void staffCategoryTreeIncludesLeafProductCount() throws Exception {
         Cookie admin = http.loginAdmin();
         SellableProduct product = fixtures.publishedProduct(admin, 0);

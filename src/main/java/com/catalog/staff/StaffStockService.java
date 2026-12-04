@@ -49,7 +49,8 @@ public class StaffStockService {
         Instant fromInstant = from == null ? null : from.atStartOfDay(ZoneOffset.UTC).toInstant();
         Instant toInstant = to == null ? null : to.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
         Specification<StockMovement> spec = movementSpec(productId, reasonEnum, fromInstant, toInstant);
-        Page<StockMovement> result = movements.findAll(spec, Pagination.page(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
+        Page<StockMovement> result = Pagination.load(
+                page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt"), p -> movements.findAll(spec, p));
         return Pagination.of(page, PAGE_SIZE, result.getTotalElements(), result.getContent().stream().map(this::row).toList());
     }
 
