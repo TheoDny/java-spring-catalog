@@ -241,7 +241,7 @@ class CheckoutIT extends AbstractPostgresIT {
     @Test
     void checkoutMergesDuplicateProductLinesBeforeStockCheck() throws Exception {
         Cookie admin = http.loginAdmin();
-        SellableProduct product = fixtures.publishedProduct(admin, 5);
+        SellableProduct product = fixtures.publishedProduct(admin, 6);
         String email = ItClient.uniqueEmail("dup-lines");
         JsonNode preview = http.postJson(
                 "/api/v1/checkout/preview",
