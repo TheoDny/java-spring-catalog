@@ -114,7 +114,7 @@ public class AccountService {
     }
 
     private Map<String, Object> findCurrentOrder(UUID accountId) {
-        return orders.findCustomerPreorder(accountId)
+        return orders.findCustomerPreorders(accountId).stream().findFirst()
                 .map(this::orderSummary)
                 .orElseGet(() -> orders.findAll(
                                 (root, query, cb) -> cb.and(

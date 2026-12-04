@@ -2,6 +2,7 @@ package com.catalog.identity;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.UUID;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -83,6 +84,21 @@ public class SessionService {
     @Transactional
     public void revoke(Session session) {
         session.setRevokedAt(Instant.now());
+    }
+
+    @Transactional
+    public void revokeAll(UUID accountId) {
+        Instant now = Instant.now();
+        sessions.findByAccountIdAndRevokedAtIsNullOrderByStartedAtDesc(accountId)
+                .forEach(session -> session.setRevokedAt(now));
+    }
+
+    @Transactional
+    public void revokeAllExcept(UUID accountId, UUID keepSessionId) {
+        Instant now = Instant.now();
+        sessions.findByAccountIdAndRevokedAtIsNullOrderByStartedAtDesc(accountId).stream()
+                .filter(session -> !session.getId().equals(keepSessionId))
+                .forEach(session -> session.setRevokedAt(now));
     }
 
     private void writeCookie(HttpServletResponse response, String value, boolean clear) {

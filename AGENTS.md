@@ -53,7 +53,7 @@ Use the index to **navigate**. Contracts and rules stay in `docs/`. After reinde
 - Spring Web MVC, Security (stateless cookie session), Data JPA, Validation, Mail, Flyway
 - PostgreSQL 16+, Garage (S3 path-style), Mailpit
 - No Lombok, no MapStruct, no JWT session, no H2
-- OpenAPI UI: `/api/v1/swagger-ui`
+- OpenAPI UI: `/api/v1/swagger-ui` (authenticated session)
 
 Run: copy `.env.example` → `.env`, `docker compose up -d`, `./gradlew bootRun`. API default `http://localhost:8080`. Mailpit `http://localhost:8025`. Public images `http://localhost:3902`. Prefer `127.0.0.1` in `SPRING_DATASOURCE_URL` on Windows.
 

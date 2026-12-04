@@ -21,4 +21,12 @@ class HealthIT extends AbstractPostgresIT {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
     }
+
+    @Test
+    void openApiRequiresAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/swagger-ui/index.html"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/api-docs"))
+                .andExpect(status().isUnauthorized());
+    }
 }

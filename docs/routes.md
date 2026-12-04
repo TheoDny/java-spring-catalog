@@ -48,7 +48,7 @@ Error JSON is always:
 | Money           | JSON numbers are **euros** with at most two decimals. `3.49` = €3.49, `349` = €349. Catalog query params use the same unit (`priceMin=10` → €10.00). Stored as `numeric(12, 2)`. |
 | Time            | ISO-8601 timestamps with offset.                                                                                                                      |
 | Auth cookie     | HTTP-only `SESSION_COOKIE_NAME` (default `catalog_session`). SameSite `SESSION_COOKIE_SAME_SITE` (default `Lax`; `None` requires Secure). No Bearer JWT. |
-| CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400` `CSRF`.                                    |
+| CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400` `CSRF`. `CORS_ALLOWED_ORIGINS` must be explicit SPA origins; `*` is ignored because the session cookie uses credentials. |
 | Session extras  | Capture `Accept-Language` and optional `X-Time-Zone` (IANA) on login and later authenticated calls.                                                   |
 | Pagination      | Query `page` (1-based, default `1`). Page size is **fixed per resource**. If `page` is past the last page, return the last valid page (catalog §6.5). |
 | Optimistic lock | Resources with `version` require that integer on writes. Mismatch → `409` `VERSION_CONFLICT`.                                                         |
@@ -396,6 +396,7 @@ Empty body (even when the email is unknown).
 | HTTP | Code | When |
 | --- | --- | --- |
 | `400` | `VALIDATION` | Missing/invalid email format |
+| `429` | `RATE_LIMITED` | More than five requests from the same IP in 15 minutes. `details.retryAfterSeconds` |
 
 ---
 
@@ -1436,8 +1437,9 @@ Customer omits `unpaidToken`.
 | `403` | `STAFF_CANNOT_ORDER` | Employee+ |
 | `409` | `EMAIL_IS_CUSTOMER` | Guest email is a Customer (must login) |
 | `409` | `EMAIL_IS_STAFF` | Guest email is Employee+ |
-| `409` | `PREORDER_EXISTS` | Customer already has unpaid `PREORDER`. `details`: `{ "orderId", "reference" }` |
+| `409` | `PREORDER_LIMIT` | Customer already has three unpaid `PREORDER`s. `details`: `{ "limit", "count", "expiresAt", "preorders": [{ "orderId", "reference", "createdAt", "expiresAt" }] }` |
 | `422` | `STOCK_INSUFFICIENT` / `PRODUCT_HIDDEN` | Revalidation failed |
+| `429` | `RATE_LIMITED` | Guest: more than five preorders for the same email in 15 minutes |
 
 Guest replacement of a previous unpaid `PREORDER` runs only if the new order can be created (§12.5).
 
@@ -3520,6 +3522,7 @@ Empty body.
 | `SKU_TAKEN` | 409 |
 | `SKU_IMMUTABLE` | 409 |
 | `PREORDER_EXISTS` | 409 |
+| `PREORDER_LIMIT` | 409 |
 | `PUBLISH_REQUIREMENTS` | 409 |
 | `VAT_IN_USE` | 409 |
 | `DEFAULT_ADDRESS` | 409 |
@@ -3531,6 +3534,7 @@ Empty body.
 | `OUT_OF_STOCK` | 422 |
 | `PRODUCT_HIDDEN` | 422 |
 | `EXPIRED` | 422 |
+| `RATE_LIMITED` | 429 |
 
 ---
 

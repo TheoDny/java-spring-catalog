@@ -50,8 +50,8 @@ public class AuthController {
 
     @PostMapping("/password-resets")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void passwordReset(@RequestBody AuthDto.PasswordResetRequest request) {
-        authService.requestPasswordReset(request);
+    public void passwordReset(@RequestBody AuthDto.PasswordResetRequest request, HttpServletRequest http) {
+        authService.requestPasswordReset(request, http);
     }
 
     @PostMapping("/password-resets/confirm")

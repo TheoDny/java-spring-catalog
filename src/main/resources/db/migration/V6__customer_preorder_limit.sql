@@ -1,0 +1,1 @@
+DROP INDEX sale_orders_one_customer_preorder;

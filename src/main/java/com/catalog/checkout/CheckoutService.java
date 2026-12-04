@@ -1,6 +1,10 @@
 package com.catalog.checkout;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -16,6 +20,8 @@ import com.catalog.cart.CartRepository;
 import com.catalog.checkout.CheckoutLineBuilder.BuiltLines;
 import com.catalog.common.Emails;
 import com.catalog.common.SecurityHelper;
+import com.catalog.common.SlidingWindowRateLimiter;
+import com.catalog.common.error.ApiException;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
 import com.catalog.identity.Account;
@@ -36,6 +42,8 @@ import com.catalog.order.OrderViewService;
 @Service
 public class CheckoutService {
 
+    static final int CUSTOMER_UNPAID_PREORDER_LIMIT = 3;
+
     private final CheckoutLineBuilder lineBuilder;
     private final AddressRepository addresses;
     private final AccountRepository accounts;
@@ -47,6 +55,7 @@ public class CheckoutService {
     private final OrderCancellationService cancellation;
     private final MailService mail;
     private final AppProperties properties;
+    private final SlidingWindowRateLimiter rateLimiter;
 
     public CheckoutService(
             CheckoutLineBuilder lineBuilder,
@@ -59,7 +68,8 @@ public class CheckoutService {
             CartRepository carts,
             OrderCancellationService cancellation,
             MailService mail,
-            AppProperties properties) {
+            AppProperties properties,
+            SlidingWindowRateLimiter rateLimiter) {
         this.lineBuilder = lineBuilder;
         this.addresses = addresses;
         this.accounts = accounts;
@@ -71,6 +81,7 @@ public class CheckoutService {
         this.cancellation = cancellation;
         this.mail = mail;
         this.properties = properties;
+        this.rateLimiter = rateLimiter;
     }
 
     @Transactional(readOnly = true)
@@ -107,14 +118,13 @@ public class CheckoutService {
                 }
                 throw Errors.conflict(ErrorCode.EMAIL_IS_STAFF, "Email belongs to staff.");
             }
+            rateLimiter.check("guest-preorder:" + resolved.email().toLowerCase(), 5, Duration.ofMinutes(15));
             orders.findGuestPreorderByEmail(resolved.email()).ifPresent(this::deletePreorder);
         } else {
-            orders.findCustomerPreorder(resolved.customer().getId()).ifPresent(preorder -> {
-                throw Errors.conflict(
-                        ErrorCode.PREORDER_EXISTS,
-                        "Customer already has a preorder.",
-                        Map.of("orderId", preorder.getId(), "reference", preorder.getReference()));
-            });
+            List<SaleOrder> unpaid = orders.findCustomerPreorders(resolved.customer().getId());
+            if (unpaid.size() >= CUSTOMER_UNPAID_PREORDER_LIMIT) {
+                throw preorderLimit(CUSTOMER_UNPAID_PREORDER_LIMIT, unpaid);
+            }
         }
 
         BuiltLines built = lineBuilder.build(request.lines(), true);
@@ -261,6 +271,29 @@ public class CheckoutService {
 
     private void deletePreorder(SaleOrder order) {
         cancellation.hardDeletePreorder(order);
+    }
+
+    private static ApiException preorderLimit(int limit, List<SaleOrder> unpaid) {
+        List<Map<String, Object>> preorders = new ArrayList<>();
+        Instant earliestExpiry = unpaid.get(0).getExpiresAt();
+        for (SaleOrder order : unpaid) {
+            Map<String, Object> item = new LinkedHashMap<>();
+            item.put("orderId", order.getId());
+            item.put("reference", order.getReference());
+            item.put("createdAt", order.getCreatedAt());
+            item.put("expiresAt", order.getExpiresAt());
+            preorders.add(item);
+            if (order.getExpiresAt() != null
+                    && (earliestExpiry == null || order.getExpiresAt().isBefore(earliestExpiry))) {
+                earliestExpiry = order.getExpiresAt();
+            }
+        }
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("limit", limit);
+        details.put("count", unpaid.size());
+        details.put("expiresAt", earliestExpiry);
+        details.put("preorders", preorders);
+        return Errors.conflict(ErrorCode.PREORDER_LIMIT, "Unpaid preorder limit reached.", details);
     }
 
     private record ResolvedCheckout(

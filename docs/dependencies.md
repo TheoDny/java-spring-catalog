@@ -46,7 +46,7 @@ Related: [Functional specification](FUNCTIONAL_SPECIFICATION.md),
 | `spring-boot-starter-actuator` (optional later) | Health for compose (API, datasource). Not required on day one. |
 | `spring-boot-starter-flyway` + `flyway-database-postgresql` | Apply reference schema and later deltas (including `outbound_emails.delivery_status`). PostgreSQL needs the Flyway database module in addition to the starter. |
 | `postgresql` JDBC driver | PostgreSQL 16+. Use `pg_trgm` and `tsvector` already defined in the schema for catalog and staff search — no Elasticsearch. |
-| `springdoc-openapi-starter-webmvc-ui` | OpenAPI UI for the SPA contract (catalog filters, cart merge, Guest token pay/cancel, staff stock). Use a release that supports Spring Boot 4.1. |
+| `springdoc-openapi-starter-webmvc-ui` | OpenAPI UI for the SPA contract (catalog filters, cart merge, Guest token pay/cancel, staff stock). Requires an authenticated session. Use a release that supports Spring Boot 4.1. |
 
 ---
 

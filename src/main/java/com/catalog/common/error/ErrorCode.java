@@ -19,6 +19,7 @@ public enum ErrorCode {
     VAT_IN_USE,
     CANCEL_NOT_ALLOWED,
     CSRF,
+    RATE_LIMITED,
     DEFAULT_ADDRESS,
     LAST_ADDRESS,
     SKU_TAKEN,
@@ -26,6 +27,7 @@ public enum ErrorCode {
     EMAIL_IS_CUSTOMER,
     EMAIL_IS_STAFF,
     PREORDER_EXISTS,
+    PREORDER_LIMIT,
     EXPIRED,
     PENDING_INVITATION,
     INTERNAL

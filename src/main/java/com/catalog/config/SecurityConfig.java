@@ -2,7 +2,6 @@ package com.catalog.config;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import java.util.Arrays;
 import java.util.List;
 
 import org.springframework.context.annotation.Bean;
@@ -59,7 +58,7 @@ public class SecurityConfig {
                         .authenticationEntryPoint((req, res, e) -> write(res, 401, ErrorCode.UNAUTHENTICATED, "Authentication required."))
                         .accessDeniedHandler((req, res, e) -> write(res, 403, ErrorCode.FORBIDDEN, "Not allowed.")))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/v1/health", "/api/v1/api-docs/**", "/api/v1/swagger-ui/**").permitAll()
+                        .requestMatchers("/api/v1/health").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/home", "/api/v1/categories", "/api/v1/catalog/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/cart/validate").permitAll()
@@ -88,10 +87,7 @@ public class SecurityConfig {
 
     @Bean
     CorsConfigurationSource corsConfigurationSource() {
-        List<String> origins = Arrays.stream(properties.cors().allowedOrigins().split(","))
-                .map(String::trim)
-                .filter(s -> !s.isEmpty())
-                .toList();
+        List<String> origins = CorsOrigins.credentialOrigins(properties.cors().allowedOrigins());
         CorsConfiguration configuration = new CorsConfiguration();
         configuration.setAllowedOrigins(origins);
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));

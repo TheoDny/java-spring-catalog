@@ -148,7 +148,7 @@ class AuthIT extends AbstractPostgresIT {
         assertThat(emails.findAll()).noneMatch(e -> unknown.equalsIgnoreCase(e.getToEmail()));
 
         String email = ItClient.uniqueEmail("reset");
-        http.register(email, "Password1!");
+        Cookie oldSession = http.register(email, "Password1!");
         http.postJson("/api/v1/auth/password-resets", null, "{\"email\":\"%s\"}".formatted(email), 204);
         String token = resetToken(email);
         http.postJson(
@@ -165,6 +165,7 @@ class AuthIT extends AbstractPostgresIT {
                         {"token":"%s","password":"Password3!","passwordConfirmation":"Password3!"}
                         """.formatted(token),
                 404);
+        mockMvc.perform(get("/api/v1/me").cookie(oldSession)).andExpect(status().isUnauthorized());
         Cookie session = http.login(email, "Password2!");
         mockMvc.perform(get("/api/v1/me").cookie(session)).andExpect(status().isOk());
     }

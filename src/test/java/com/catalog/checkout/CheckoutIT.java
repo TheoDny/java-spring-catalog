@@ -154,6 +154,9 @@ class CheckoutIT extends AbstractPostgresIT {
         assertThat(preparing.get("status").asText()).isEqualTo("PREPARING");
         JsonNode shipped = http.postEmpty("/api/v1/staff/orders/" + orderId + "/dispatch", admin, 200);
         assertThat(shipped.get("status").asText()).isEqualTo("SHIPPED");
+        JsonNode customerDenied = http.postEmpty(
+                "/api/v1/staff/orders/" + orderId + "/mark-delivered", customer, 403);
+        assertThat(customerDenied.path("error").path("code").asText()).isEqualTo("FORBIDDEN");
         JsonNode delivered = http.postEmpty("/api/v1/staff/orders/" + orderId + "/mark-delivered", admin, 200);
         assertThat(delivered.get("status").asText()).isEqualTo("DELIVERED");
         assertThat(delivered.get("delivery").get("timeline").findValuesAsText("status"))
@@ -161,6 +164,44 @@ class CheckoutIT extends AbstractPostgresIT {
 
         JsonNode past = http.getJson("/api/v1/account/orders?list=PAST", customer, 200);
         assertThat(past.get("items").toString()).contains(orderId);
+    }
+
+    @Test
+    void customerUnpaidPreorderLimitIsThree() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 4);
+        Cookie customer = http.register(ItClient.uniqueEmail("limit"), "Password1!");
+        JsonNode address = http.postJson(
+                "/api/v1/account/addresses",
+                customer,
+                """
+                        {
+                          "fullName": "Ada Lovelace",
+                          "line1": "1 rue test",
+                          "line2": null,
+                          "city": "Paris",
+                          "postalCode": "75001",
+                          "country": "FR",
+                          "defaultAddress": true
+                        }
+                        """,
+                201);
+        String body = """
+                {
+                  "lines": [{"productId":"%s","quantity":1}],
+                  "addressId": "%s"
+                }
+                """.formatted(product.id(), address.get("id").asText());
+        http.postJson("/api/v1/checkout/preorders", customer, body, 201);
+        http.postJson("/api/v1/checkout/preorders", customer, body, 201);
+        http.postJson("/api/v1/checkout/preorders", customer, body, 201);
+        JsonNode denied = http.postJson("/api/v1/checkout/preorders", customer, body, 409);
+        assertThat(denied.path("error").path("code").asText()).isEqualTo("PREORDER_LIMIT");
+        assertThat(denied.path("error").path("details").path("limit").asInt()).isEqualTo(3);
+        assertThat(denied.path("error").path("details").path("count").asInt()).isEqualTo(3);
+        assertThat(denied.path("error").path("details").path("expiresAt").asText()).isNotBlank();
+        assertThat(denied.path("error").path("details").path("preorders")).hasSize(3);
+        assertThat(denied.path("error").path("details").path("preorders").get(0).path("expiresAt").asText()).isNotBlank();
     }
 
     @Test
@@ -195,6 +236,19 @@ class CheckoutIT extends AbstractPostgresIT {
                 201);
         JsonNode cancelled = http.postEmpty("/api/v1/account/orders/" + preorder.get("id").asText() + "/cancel", customer, 200);
         assertThat(cancelled.get("deleted").asBoolean()).isTrue();
+    }
+
+    @Test
+    void guestPreorderIsRateLimitedPerEmail() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 1);
+        String email = ItClient.uniqueEmail("guest-rl");
+        String body = CatalogFixtures.guestAddressJson(email, product.id(), 1);
+        for (int i = 0; i < 5; i++) {
+            http.postJson("/api/v1/checkout/preorders", null, body, 201);
+        }
+        JsonNode denied = http.postJson("/api/v1/checkout/preorders", null, body, 429);
+        assertThat(denied.path("error").path("code").asText()).isEqualTo("RATE_LIMITED");
     }
 
     @Test

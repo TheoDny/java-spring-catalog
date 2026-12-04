@@ -86,6 +86,40 @@ class StaffWorkspaceIT extends AbstractPostgresIT {
     }
 
     @Test
+    void managerCannotInviteAdmin() throws Exception {
+        Cookie admin = http.loginAdmin();
+        String managerEmail = ItClient.uniqueEmail("mgr-invite");
+        http.postJson(
+                "/api/v1/staff/invitations",
+                admin,
+                """
+                        {"email":"%s","role":"MANAGER"}
+                        """.formatted(managerEmail),
+                201);
+        http.postJson(
+                "/api/v1/auth/invitations/" + invitationToken(managerEmail) + "/accept",
+                null,
+                """
+                        {
+                          "password": "Password1!",
+                          "passwordConfirmation": "Password1!",
+                          "firstName": "Morgan",
+                          "lastName": "Manager"
+                        }
+                        """,
+                201);
+        Cookie manager = http.login(managerEmail, "Password1!");
+        JsonNode denied = http.postJson(
+                "/api/v1/staff/invitations",
+                manager,
+                """
+                        {"email":"%s","role":"ADMIN"}
+                        """.formatted(ItClient.uniqueEmail("admin-invite")),
+                403);
+        assertThat(denied.path("error").path("code").asText()).isEqualTo("FORBIDDEN");
+    }
+
+    @Test
     void pendingInvitationCannotBeDuplicated() throws Exception {
         Cookie admin = http.loginAdmin();
         String email = ItClient.uniqueEmail("pending");
