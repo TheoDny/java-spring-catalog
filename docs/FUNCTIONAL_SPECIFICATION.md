@@ -11,7 +11,7 @@ The application is not intended for production commerce.
 
 The user interface language is **English**.
 
-Related implementation documents: [REST API routes](routes.md), [schema](schema.sql), [git workflow](git-workflow.md).
+Related implementation documents: [REST API routes](routes.md), [Flyway migrations](../src/main/resources/db/migration/), [git workflow](git-workflow.md).
 
 ---
 

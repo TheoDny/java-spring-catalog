@@ -252,6 +252,78 @@ class CheckoutIT extends AbstractPostgresIT {
     }
 
     @Test
+    void guestCancelCapsRestoredLinesAtRemainingStock() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 3);
+        String firstEmail = ItClient.uniqueEmail("guest-cap-a");
+        String secondEmail = ItClient.uniqueEmail("guest-cap-b");
+        JsonNode first = http.postJson(
+                "/api/v1/checkout/preorders",
+                null,
+                CatalogFixtures.guestAddressJson(firstEmail, product.id(), 2),
+                201);
+        http.postJson(
+                "/api/v1/checkout/preorders",
+                null,
+                CatalogFixtures.guestAddressJson(secondEmail, product.id(), 1),
+                201);
+        JsonNode cancelled = http.postEmpty(
+                "/api/v1/preorders/unpaid/" + first.get("unpaidToken").asText() + "/cancel",
+                null,
+                200);
+        assertThat(cancelled.get("deleted").asBoolean()).isTrue();
+        assertThat(cancelled.get("restoredLines").get(0).get("quantity").asInt()).isEqualTo(2);
+        JsonNode productAfter = http.getJson("/api/v1/staff/products/" + product.id(), admin, 200);
+        assertThat(cancelled.get("restoredLines").get(0).get("quantity").asInt())
+                .isLessThanOrEqualTo(productAfter.get("stockQuantity").asInt());
+    }
+
+    @Test
+    void guestReplaceReleasesOldReservationBeforeStockCheck() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 5);
+        String email = ItClient.uniqueEmail("guest-replace");
+        String body = CatalogFixtures.guestAddressJson(email, product.id(), 5);
+        JsonNode first = http.postJson("/api/v1/checkout/preorders", null, body, 201);
+        assertThat(first.get("status").asText()).isEqualTo("PREORDER");
+        JsonNode second = http.postJson("/api/v1/checkout/preorders", null, body, 201);
+        assertThat(second.get("id").asText()).isNotEqualTo(first.get("id").asText());
+        assertThat(second.get("status").asText()).isEqualTo("PREORDER");
+        http.getJson("/api/v1/preorders/unpaid/" + first.get("unpaidToken").asText(), null, 404);
+    }
+
+    @Test
+    void checkoutMergesDuplicateProductLinesBeforeStockCheck() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 6);
+        String email = ItClient.uniqueEmail("dup-lines");
+        JsonNode preview = http.postJson(
+                "/api/v1/checkout/preview",
+                null,
+                """
+                        {
+                          "email": "%s",
+                          "lines": [
+                            {"productId": "%s", "quantity": 3},
+                            {"productId": "%s", "quantity": 3}
+                          ],
+                          "address": {
+                            "fullName": "Ada Lovelace",
+                            "line1": "1 rue test",
+                            "line2": null,
+                            "city": "Paris",
+                            "postalCode": "75001",
+                            "country": "FR"
+                          }
+                        }
+                        """.formatted(email, product.id(), product.id()),
+                200);
+        assertThat(preview.get("lines")).hasSize(1);
+        assertThat(preview.get("lines").get(0).get("quantity").asInt()).isEqualTo(6);
+        assertThat(preview.get("adjustments")).isEmpty();
+    }
+
+    @Test
     void guestRejectsMalformedEmail() throws Exception {
         JsonNode error = http.postJson(
                 "/api/v1/checkout/preorders",

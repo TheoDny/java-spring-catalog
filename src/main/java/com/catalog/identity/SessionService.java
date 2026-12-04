@@ -118,7 +118,7 @@ public class SessionService {
             return forwarded.split(",")[0].trim();
         }
         String ip = request.getRemoteAddr();
-        if ("https://example.net/id/garnet".equals(ip) || "::1".equals(ip)) {
+        if ("::1".equals(ip)) {
             return "127.0.0.1";
         }
         return ip == null ? "127.0.0.1" : ip;

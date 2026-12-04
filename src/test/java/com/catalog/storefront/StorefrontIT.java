@@ -64,6 +64,8 @@ class StorefrontIT extends AbstractPostgresIT {
         assertThat(search.get("items").toString()).contains(low.id().toString());
         assertThat(search.get("facets").get("brands").toString()).contains("North Field");
         http.getJson("/api/v1/catalog/products?sort=NOT_A_SORT", null, 400);
+        JsonNode range = http.getJson("/api/v1/catalog/products?priceMin=100&priceMax=10", null, 400);
+        assertThat(range.path("error").path("code").asText()).isEqualTo("VALIDATION");
     }
 
     @Test

@@ -77,10 +77,13 @@ public class CustomerOrderService {
         if (!"PAST".equals(list) && !"CURRENT".equals(list)) {
             throw Errors.validation("Invalid list.");
         }
-        Page<SaleOrder> result = orders.findAll((root, query, cb) -> cb.and(
-                cb.equal(root.get("customer").get("id"), customerId),
-                root.get("status").in(statuses)),
-                Pagination.page(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
+        Page<SaleOrder> result = Pagination.load(
+                page,
+                PAGE_SIZE,
+                Sort.by(Sort.Direction.DESC, "createdAt"),
+                p -> orders.findAll((root, query, cb) -> cb.and(
+                        cb.equal(root.get("customer").get("id"), customerId),
+                        root.get("status").in(statuses)), p));
         List<Map<String, Object>> items = result.getContent().stream().map(views::listItem).toList();
         return Pagination.of(page, PAGE_SIZE, result.getTotalElements(), items);
     }

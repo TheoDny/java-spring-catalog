@@ -39,9 +39,9 @@ public class StaffSupplierService {
     @Transactional(readOnly = true)
     public PageResponse<Map<String, Object>> list(String q, int page) {
         SecurityHelper.requireEmployeePlus();
-        Page<Supplier> result = q == null || q.isBlank()
-                ? suppliers.findAllByOrderByNameAsc(Pagination.page(page, PAGE_SIZE, Sort.by("name")))
-                : suppliers.search(q, Pagination.page(page, PAGE_SIZE, Sort.by("name")));
+        Page<Supplier> result = Pagination.load(page, PAGE_SIZE, Sort.by("name"), p -> q == null || q.isBlank()
+                ? suppliers.findAllByOrderByNameAsc(p)
+                : suppliers.search(q, p));
         return Pagination.of(page, PAGE_SIZE, result.getTotalElements(), result.getContent().stream().map(this::summary).toList());
     }
 

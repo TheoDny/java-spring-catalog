@@ -65,7 +65,7 @@ public class StaffOrderService {
     @Transactional(readOnly = true)
     public PageResponse<Map<String, Object>> list(int page, String q, String status) {
         SecurityHelper.requireEmployeePlus();
-        Page<SaleOrder> result = orders.findAll(
+        Page<SaleOrder> result = Pagination.load(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt"), pageable -> orders.findAll(
                 (root, query, cb) -> {
                     var predicates = cb.conjunction();
                     if (status != null && !status.isBlank()) {
@@ -79,7 +79,7 @@ public class StaffOrderService {
                     }
                     return predicates;
                 },
-                Pagination.page(page, PAGE_SIZE, Sort.by(Sort.Direction.DESC, "createdAt")));
+                pageable));
         return Pagination.of(page, PAGE_SIZE, result.getTotalElements(), result.getContent().stream().map(views::listItem).toList());
     }
 

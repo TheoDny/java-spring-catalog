@@ -11,7 +11,7 @@ Client of this API: the Vue SPA only. Browser paths such as `/catalog` are not A
 3. Change the smallest set of Java packages, Flyway migrations, and tests that the contract requires.
 4. Run `./gradlew test` after behaviour changes. Tests use Testcontainers PostgreSQL and `maxParallelForks = 1`.
 
-Done when: the change matches `docs/FUNCTIONAL_SPECIFICATION.md` and `docs/routes.md`, schema matches Flyway + `docs/schema.sql`, and tests covering the touched behaviour pass.
+Done when: the change matches `docs/FUNCTIONAL_SPECIFICATION.md` and `docs/routes.md`, schema matches Flyway, and tests covering the touched behaviour pass.
 
 ## Docs (load on demand)
 
@@ -19,7 +19,7 @@ Done when: the change matches `docs/FUNCTIONAL_SPECIFICATION.md` and `docs/route
 | --- | --- |
 | Business rules, roles, stock, orders, emails | `docs/FUNCTIONAL_SPECIFICATION.md` |
 | HTTP method, path, auth, body, errors | `docs/routes.md` |
-| Tables, checks, money, UUID v7 | `docs/schema.sql` and `src/main/resources/db/migration/` |
+| Tables, checks, money, UUID v7 | `src/main/resources/db/migration/` |
 | Branch, commit, merge | `docs/git-workflow.md` |
 | Stack, Compose, Garage, mail | `docs/dependencies.md` |
 | Local demo dataset | `docs/demo-seed.md` |
@@ -27,7 +27,7 @@ Done when: the change matches `docs/FUNCTIONAL_SPECIFICATION.md` and `docs/route
 | JCodeIndexer install / MCP | `docs/jcode-indexer.md` |
 | Env keys | `.env.example` |
 
-`docs/schema.sql` is the reference DDL. Runtime schema is Flyway (`V1__init.sql`, then later versions). If they diverge, treat Flyway as what the app runs and flag the gap; do not “fix” `schema.sql` silently.
+Runtime schema is Flyway (`V1__init.sql`, then later versions).
 
 ## JCodeIndexer
 
@@ -110,7 +110,7 @@ These are the rules agents break. Full list: spec §22.
 - Explicit constructors, records/DTOs, no Lombok.
 - Throw `Errors.notFound()`, `Errors.forbidden()`, `Errors.conflict(ErrorCode, message)` — do not invent parallel error JSON.
 - Pagination: 1-based `page`; if past the last page, return the last valid page (`Pagination.effectivePage`).
-- JPA `ddl-auto: validate`. Schema changes are new Flyway versions **and** `docs/schema.sql`.
+- JPA `ddl-auto: validate`. Schema changes are new Flyway versions.
 - Do not add major dependencies. Check `build.gradle.kts` and `docs/dependencies.md` first.
 - Documentation for **new** public behaviour: update `docs/routes.md` and the spec if the rule is business-facing; do not add summary-of-work files.
 
