@@ -103,6 +103,7 @@ public class StaffOrderService {
 
     @Transactional
     public Map<String, Object> markDelivered(UUID orderId) {
+        SecurityHelper.requireEmployeePlus();
         Account actor = accounts.findById(SecurityHelper.requirePrincipal().accountId()).orElseThrow(Errors::notFound);
         SaleOrder order = orders.findFetchedById(orderId).orElseThrow(Errors::notFound);
         requireStatus(order, SaleOrderStatus.SHIPPED);

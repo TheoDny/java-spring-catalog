@@ -154,6 +154,9 @@ class CheckoutIT extends AbstractPostgresIT {
         assertThat(preparing.get("status").asText()).isEqualTo("PREPARING");
         JsonNode shipped = http.postEmpty("/api/v1/staff/orders/" + orderId + "/dispatch", admin, 200);
         assertThat(shipped.get("status").asText()).isEqualTo("SHIPPED");
+        JsonNode customerDenied = http.postEmpty(
+                "/api/v1/staff/orders/" + orderId + "/mark-delivered", customer, 403);
+        assertThat(customerDenied.path("error").path("code").asText()).isEqualTo("FORBIDDEN");
         JsonNode delivered = http.postEmpty("/api/v1/staff/orders/" + orderId + "/mark-delivered", admin, 200);
         assertThat(delivered.get("status").asText()).isEqualTo("DELIVERED");
         assertThat(delivered.get("delivery").get("timeline").findValuesAsText("status"))
