@@ -109,7 +109,6 @@ public class CheckoutService {
             throw Errors.of(HttpStatus.FORBIDDEN, ErrorCode.STAFF_CANNOT_ORDER, "Staff cannot create customer orders.");
         }
         ResolvedCheckout resolved = resolve(request, principal);
-        BuiltLines built = lineBuilder.build(request.lines(), true);
 
         if (resolved.shopperType() == ShopperType.GUEST) {
             Account existing = accounts.findByEmailIgnoreCase(resolved.email()).orElse(null);
@@ -120,6 +119,7 @@ public class CheckoutService {
                 throw Errors.conflict(ErrorCode.EMAIL_IS_STAFF, "Email belongs to staff.");
             }
             rateLimiter.check("guest-preorder:" + resolved.email().toLowerCase(), 5, Duration.ofMinutes(15));
+            orders.findGuestPreorderByEmail(resolved.email()).ifPresent(this::deletePreorder);
         } else {
             List<SaleOrder> unpaid = orders.findCustomerPreorders(resolved.customer().getId());
             if (unpaid.size() >= CUSTOMER_UNPAID_PREORDER_LIMIT) {
@@ -127,10 +127,11 @@ public class CheckoutService {
             }
         }
 
+        BuiltLines built = lineBuilder.build(request.lines(), true);
+
         String unpaidSecret = null;
         byte[] unpaidHash = null;
         if (resolved.shopperType() == ShopperType.GUEST) {
-            orders.findGuestPreorderByEmail(resolved.email()).ifPresent(this::deletePreorder);
             unpaidSecret = tokenHasher.newSecret();
             unpaidHash = tokenHasher.hash(unpaidSecret);
         }

@@ -29,10 +29,10 @@ class HealthIT extends AbstractPostgresIT {
 
     @Test
     void openApiRequiresAuthentication() throws Exception {
-        mockMvc.perform(get("/api/v1/api-docs"))
+        mockMvc.perform(get("/api/v1/swagger-ui/index.html"))
                 .andExpect(status().isUnauthorized());
         ItClient http = new ItClient(mockMvc, mapper);
-        mockMvc.perform(get("/api/v1/api-docs").cookie(http.loginAdmin()))
+        mockMvc.perform(get("/api/v1/swagger-ui/index.html").cookie(http.loginAdmin()))
                 .andExpect(status().isOk());
     }
 }
