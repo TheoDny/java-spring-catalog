@@ -265,8 +265,8 @@ class CheckoutIT extends AbstractPostgresIT {
                         """.formatted(email, product.id(), product.id()),
                 200);
         assertThat(preview.get("lines")).hasSize(1);
-        assertThat(preview.get("lines").get(0).get("quantity").asInt()).isEqualTo(5);
-        assertThat(preview.get("adjustments").get(0).get("type").asText()).isEqualTo("CAPPED");
+        assertThat(preview.get("lines").get(0).get("quantity").asInt()).isEqualTo(6);
+        assertThat(preview.get("adjustments")).isEmpty();
     }
 
     @Test
