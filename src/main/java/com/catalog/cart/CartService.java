@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.catalog.catalog.Product;
 import com.catalog.catalog.ProductImageRepository;
 import com.catalog.catalog.ProductRepository;
+import com.catalog.common.error.ApiException;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
 import com.catalog.identity.Account;
@@ -136,19 +137,28 @@ public class CartService {
         if (guestLines == null || guestLines.isEmpty()) {
             throw Errors.validation("Lines required.");
         }
-        Cart cart = carts.findFetchedByAccountId(accountId).orElseGet(() -> createCart(accountId));
+        carts.findFetchedByAccountId(accountId).orElseGet(() -> createCart(accountId));
         Map<UUID, Integer> incoming = new HashMap<>();
         for (CartDto.GuestLineInput line : guestLines) {
             incoming.merge(line.productId(), line.quantity(), Integer::sum);
         }
+        List<CartDto.CartAdjustment> mergeAdjustments = new ArrayList<>();
         for (Map.Entry<UUID, Integer> entry : incoming.entrySet()) {
             try {
-                addLine(accountId, entry.getKey(), entry.getValue());
-            } catch (Exception ignored) {
-                // hidden/unavailable lines are skipped during merge like login
+                CartDto.CartResponse added = addLine(accountId, entry.getKey(), entry.getValue());
+                mergeAdjustments.addAll(added.adjustments());
+            } catch (ApiException ex) {
+                String type = switch (ex.getCode()) {
+                    case OUT_OF_STOCK, STOCK_INSUFFICIENT -> "REMOVED_UNAVAILABLE";
+                    default -> "REMOVED_HIDDEN";
+                };
+                mergeAdjustments.add(new CartDto.CartAdjustment(entry.getKey(), type, entry.getValue(), 0));
             }
         }
-        return getOrCreate(accountId);
+        CartDto.CartResponse hydrated = getOrCreate(accountId);
+        List<CartDto.CartAdjustment> adjustments = new ArrayList<>(mergeAdjustments);
+        adjustments.addAll(hydrated.adjustments());
+        return new CartDto.CartResponse(hydrated.itemCount(), hydrated.version(), hydrated.lines(), adjustments);
     }
 
     private Cart createCart(UUID accountId) {

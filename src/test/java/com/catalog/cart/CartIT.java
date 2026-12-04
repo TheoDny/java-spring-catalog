@@ -102,6 +102,29 @@ class CartIT extends AbstractPostgresIT {
     }
 
     @Test
+    void mergeReportsHiddenGuestLines() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 3);
+        JsonNode staff = http.getJson("/api/v1/staff/products/" + product.id(), admin, 200);
+        http.postJson(
+                "/api/v1/staff/products/" + product.id() + "/unpublish",
+                admin,
+                """
+                        {"version":%d}
+                        """.formatted(staff.get("version").asInt()),
+                200);
+        Cookie customer = http.register(ItClient.uniqueEmail("merge-hidden"), "Password1!");
+        JsonNode merged = http.postJson(
+                "/api/v1/cart/merge",
+                customer,
+                """
+                        {"lines":[{"productId":"%s","quantity":1}]}
+                        """.formatted(product.id()),
+                200);
+        assertThat(merged.get("adjustments").get(0).get("type").asText()).isEqualTo("REMOVED_HIDDEN");
+    }
+
+    @Test
     void guestValidateReportsOutOfStockAsUnavailable() throws Exception {
         Cookie admin = http.loginAdmin();
         SellableProduct product = fixtures.publishedProduct(admin, 0);
