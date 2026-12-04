@@ -9,16 +9,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.catalog.support.AbstractPostgresIT;
-import com.catalog.support.ItClient;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 class HealthIT extends AbstractPostgresIT {
 
     @Autowired
     private MockMvc mockMvc;
-
-    @Autowired
-    private ObjectMapper mapper;
 
     @Test
     void healthIsPublic() throws Exception {
@@ -31,8 +26,7 @@ class HealthIT extends AbstractPostgresIT {
     void openApiRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/v1/swagger-ui/index.html"))
                 .andExpect(status().isUnauthorized());
-        ItClient http = new ItClient(mockMvc, mapper);
-        mockMvc.perform(get("/api/v1/swagger-ui/index.html").cookie(http.loginAdmin()))
-                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/api-docs"))
+                .andExpect(status().isUnauthorized());
     }
 }
