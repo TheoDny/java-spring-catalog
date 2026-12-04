@@ -905,13 +905,13 @@ On success:
 - Nobody may edit its lines, address, email, price, or VAT.
 - Admin cancellation confirmation explains that the order will be permanently erased.
 
-### 12.5 One unpaid PREORDER
+### 12.5 Unpaid PREORDER limits
 
 Customer:
 
-- may have at most one unpaid `PREORDER`;
-- cannot begin another checkout until the pending order is paid or cancelled;
-- receives a route to finish or cancel the pending order.
+- may have at most three unpaid `PREORDER`s;
+- cannot begin another checkout when that limit is reached until one pending order is paid, cancelled, or expired;
+- the refusal includes each pending order id, reference, creation time, and expiry time.
 
 Guest:
 

@@ -23,8 +23,9 @@ public interface SaleOrderRepository extends JpaRepository<SaleOrder, UUID>, Jpa
             select o from SaleOrder o
             where o.customer.id = :customerId
               and o.status = com.catalog.order.SaleOrderStatus.PREORDER
+            order by o.expiresAt asc
             """)
-    Optional<SaleOrder> findCustomerPreorder(@Param("customerId") UUID customerId);
+    List<SaleOrder> findCustomerPreorders(@Param("customerId") UUID customerId);
 
     @Query("select o from SaleOrder o where o.unpaidTokenHash = :hash")
     Optional<SaleOrder> findByUnpaidTokenHash(@Param("hash") byte[] hash);

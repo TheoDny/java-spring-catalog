@@ -1437,7 +1437,7 @@ Customer omits `unpaidToken`.
 | `403` | `STAFF_CANNOT_ORDER` | Employee+ |
 | `409` | `EMAIL_IS_CUSTOMER` | Guest email is a Customer (must login) |
 | `409` | `EMAIL_IS_STAFF` | Guest email is Employee+ |
-| `409` | `PREORDER_EXISTS` | Customer already has unpaid `PREORDER`. `details`: `{ "orderId", "reference" }` |
+| `409` | `PREORDER_LIMIT` | Customer already has three unpaid `PREORDER`s. `details`: `{ "limit", "count", "expiresAt", "preorders": [{ "orderId", "reference", "createdAt", "expiresAt" }] }` |
 | `422` | `STOCK_INSUFFICIENT` / `PRODUCT_HIDDEN` | Revalidation failed |
 
 Guest replacement of a previous unpaid `PREORDER` runs only if the new order can be created (§12.5).
@@ -3521,6 +3521,7 @@ Empty body.
 | `SKU_TAKEN` | 409 |
 | `SKU_IMMUTABLE` | 409 |
 | `PREORDER_EXISTS` | 409 |
+| `PREORDER_LIMIT` | 409 |
 | `PUBLISH_REQUIREMENTS` | 409 |
 | `VAT_IN_USE` | 409 |
 | `DEFAULT_ADDRESS` | 409 |

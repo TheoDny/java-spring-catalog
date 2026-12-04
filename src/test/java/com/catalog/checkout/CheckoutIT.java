@@ -167,6 +167,44 @@ class CheckoutIT extends AbstractPostgresIT {
     }
 
     @Test
+    void customerUnpaidPreorderLimitIsThree() throws Exception {
+        Cookie admin = http.loginAdmin();
+        SellableProduct product = fixtures.publishedProduct(admin, 4);
+        Cookie customer = http.register(ItClient.uniqueEmail("limit"), "Password1!");
+        JsonNode address = http.postJson(
+                "/api/v1/account/addresses",
+                customer,
+                """
+                        {
+                          "fullName": "Ada Lovelace",
+                          "line1": "1 rue test",
+                          "line2": null,
+                          "city": "Paris",
+                          "postalCode": "75001",
+                          "country": "FR",
+                          "defaultAddress": true
+                        }
+                        """,
+                201);
+        String body = """
+                {
+                  "lines": [{"productId":"%s","quantity":1}],
+                  "addressId": "%s"
+                }
+                """.formatted(product.id(), address.get("id").asText());
+        http.postJson("/api/v1/checkout/preorders", customer, body, 201);
+        http.postJson("/api/v1/checkout/preorders", customer, body, 201);
+        http.postJson("/api/v1/checkout/preorders", customer, body, 201);
+        JsonNode denied = http.postJson("/api/v1/checkout/preorders", customer, body, 409);
+        assertThat(denied.path("error").path("code").asText()).isEqualTo("PREORDER_LIMIT");
+        assertThat(denied.path("error").path("details").path("limit").asInt()).isEqualTo(3);
+        assertThat(denied.path("error").path("details").path("count").asInt()).isEqualTo(3);
+        assertThat(denied.path("error").path("details").path("expiresAt").asText()).isNotBlank();
+        assertThat(denied.path("error").path("details").path("preorders")).hasSize(3);
+        assertThat(denied.path("error").path("details").path("preorders").get(0).path("expiresAt").asText()).isNotBlank();
+    }
+
+    @Test
     void customerCanCancelPreorder() throws Exception {
         Cookie admin = http.loginAdmin();
         SellableProduct product = fixtures.publishedProduct(admin, 2);
