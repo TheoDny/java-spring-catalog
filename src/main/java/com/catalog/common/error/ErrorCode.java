@@ -30,5 +30,6 @@ public enum ErrorCode {
     PREORDER_LIMIT,
     EXPIRED,
     PENDING_INVITATION,
+    EMAIL_DELIVERY_FAILED,
     INTERNAL
 }

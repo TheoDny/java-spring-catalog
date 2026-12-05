@@ -149,7 +149,7 @@ public class AuthService {
             row.setExpiresAt(Instant.now().plus(RESET_TTL));
             resetTokens.save(row);
             String link = properties.publicBaseUrl() + "/auth/reset-password?token=" + token;
-            mailService.sendQuietly(
+            mailService.send(
                     account.getEmail(),
                     EmailKind.PASSWORD_RESET,
                     "Password reset",

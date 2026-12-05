@@ -229,6 +229,7 @@ An invitation contains an email and target role.
 - Resending creates a new link and immediately invalidates the previous link.
 - An invitation is refused when its email already belongs to any account.
 - Only one pending invitation may exist for the same email.
+- If invitation email delivery fails, creation or resending is rolled back; a failed resend leaves the previous invitation pending.
 
 An email used only by Guest sale orders is still eligible for a staff invitation.
 After acceptance, that person is Employee+ and cannot complete a shopper order.
@@ -242,6 +243,7 @@ Paid Guest orders are not opened again in the storefront. Only staff retain them
 - The link expires after 5 minutes.
 - A link may be used once.
 - Requesting a new link invalidates the previous one.
+- If reset-email delivery fails, the request returns an error and rolls back both invalidation of previous links and creation of the new link. This failure response may reveal whether an account exists.
 - Guest has no password to reset.
 
 ---
@@ -805,6 +807,7 @@ Confirmation then performs one indivisible operation:
 6. Record `SALE_RESERVED` movements.
 7. Remove selected lines from the cart.
 8. Leave unselected cart lines unchanged.
+9. Send the simulated `PREORDER` email. If email delivery fails, roll back all database changes above, including replacement of a previous Guest `PREORDER`. If email is disabled, continue without treating `SKIPPED` as a failure.
 
 If any step fails, no order, stock movement, or cart removal is retained.
 
@@ -1187,7 +1190,7 @@ Every message shows the human-readable order reference.
 Every parcel-status message includes the secret order-access URL. That URL is
 not a carrier tracking page and cannot be reconstructed from the shopper
 email. Customers may ignore it and open the same order from My orders.
-Simulated send failure does not roll back the business action.
+Failure to send the `PREORDER` creation email rolls back the confirmation as described in §10.3. Failure to send paid-order lifecycle emails does not roll back their business actions.
 
 ---
 
@@ -1517,7 +1520,7 @@ Access denial must not expose private order, account, or staff data.
 16. Hidden products cannot be newly bought, but historical snapshots remain readable.
 17. Sale-order and delivery statuses transition together according to §13.2.
 18. Existing order, delivery, and restock snapshots are never rewritten by catalog edits.
-19. Simulated email failure does not undo a completed business action.
+19. Failure to send a `PREORDER` creation email, staff invitation email, or password-reset email rolls back that operation. Failure to send paid-order lifecycle emails does not undo the business action. Disabled email (`SKIPPED`) does not change the action.
 20. The first Admin is external to this specification; the application never creates another Admin.
 
 ---
