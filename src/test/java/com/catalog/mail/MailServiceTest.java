@@ -73,15 +73,12 @@ class MailServiceTest {
     }
 
     @Test
-    void failedPersistsThenThrows() {
+    void failedDoesNotPersistAndThrowsApiError() {
         doThrow(new org.springframework.mail.MailSendException("down")).when(mailSender).send(any(SimpleMailMessage.class));
         MailService service = new MailService(emails, mailSender, enabled);
         assertThatThrownBy(() -> service.send("ada@example.com", EmailKind.ORDER_PLACED, "Placed", "body", "SO-1"))
-                .isInstanceOf(com.catalog.mail.MailSendException.class);
-        ArgumentCaptor<OutboundEmail> captor = ArgumentCaptor.forClass(OutboundEmail.class);
-        verify(emails).save(captor.capture());
-        assertThat(captor.getValue().getDeliveryStatus()).isEqualTo(DeliveryStatus.FAILED);
-        assertThat(captor.getValue().getErrorDetail()).isEqualTo("down");
-        assertThat(captor.getValue().getSaleOrderReference()).isEqualTo("SO-1");
+                .isInstanceOf(com.catalog.mail.MailSendException.class)
+                .hasMessage("Email delivery failed.");
+        verify(emails, never()).save(any(OutboundEmail.class));
     }
 }

@@ -377,7 +377,7 @@ None beyond `401`.
 | Auth | Public |
 | Content-Type | `application/json` |
 
-Always succeeds visually. Must not reveal whether the email exists. If an account exists: invalidate previous tokens, persist `PASSWORD_RESET` mail (5 minutes, one use). Guest has no password.
+Unknown addresses and successful delivery return `204` without revealing whether the email exists. If delivery fails for a known account, return `503 EMAIL_DELIVERY_FAILED` and roll back invalidation and creation of reset tokens. This failure response may reveal whether an account exists. Guest has no password.
 
 #### Request body
 
@@ -397,6 +397,7 @@ Empty body (even when the email is unknown).
 | --- | --- | --- |
 | `400` | `VALIDATION` | Missing/invalid email format |
 | `429` | `RATE_LIMITED` | More than five requests from the same IP in 15 minutes. `details.retryAfterSeconds` |
+| `503` | `EMAIL_DELIVERY_FAILED` | Reset email could not be sent; token changes are rolled back |
 
 ---
 
@@ -1411,7 +1412,7 @@ Staff: `"canConfirm": false, "blockReason": "STAFF_CANNOT_ORDER"`.
 | Auth | Optional |
 | Content-Type | `application/json` |
 
-Indivisible §10.3. Persists `ORDER_PREORDER` mail (Guest unpaid-access link; Customer pending-order URL). Failure retains no order, movement, or cart removal. Guest `unpaidToken` is returned **once**. SMTP failure does not roll back the `PREORDER`.
+Indivisible §10.3. Persists `ORDER_PREORDER` mail (Guest unpaid-access link; Customer pending-order URL). If delivery fails, return `503 EMAIL_DELIVERY_FAILED` and roll back the order, stock reservation and movements, cart removal, and any replaced Guest `PREORDER`. If email is disabled, `SKIPPED` does not fail the operation. Guest `unpaidToken` is returned **once** on success.
 
 #### Request body
 
@@ -1440,6 +1441,7 @@ Customer omits `unpaidToken`.
 | `409` | `PREORDER_LIMIT` | Customer already has three unpaid `PREORDER`s. `details`: `{ "limit", "count", "expiresAt", "preorders": [{ "orderId", "reference", "createdAt", "expiresAt" }] }` |
 | `422` | `STOCK_INSUFFICIENT` / `PRODUCT_HIDDEN` | Revalidation failed |
 | `429` | `RATE_LIMITED` | Guest: more than five preorders for the same email in 15 minutes |
+| `503` | `EMAIL_DELIVERY_FAILED` | `ORDER_PREORDER` email could not be sent; the operation is rolled back |
 
 Guest replacement of a previous unpaid `PREORDER` runs only if the new order can be created (§12.5).
 
@@ -3207,7 +3209,7 @@ None beyond `401` / `403`.
 | Auth | Manager+ |
 | Content-Type | `application/json` |
 
-Only Admin may set `role: "MANAGER"`. Guest-order-only email is allowed. Persist `INVITATION` mail.
+Only Admin may set `role: "MANAGER"`. Guest-order-only email is allowed. On email-delivery failure, return `503 EMAIL_DELIVERY_FAILED` and roll back invitation creation. Email disabled as `SKIPPED` does not fail the operation.
 
 #### Request body
 
@@ -3229,6 +3231,7 @@ Invitation object (same as list item).
 | `403` | `FORBIDDEN` | Manager inviting a Manager |
 | `409` | `EMAIL_TAKEN` | Email belongs to an account |
 | `409` | `PENDING_INVITATION` | One pending invite already exists for that email |
+| `503` | `EMAIL_DELIVERY_FAILED` | Invitation email could not be sent; creation is rolled back |
 
 ---
 
@@ -3239,7 +3242,7 @@ Invitation object (same as list item).
 | Auth | Manager+ |
 | Content-Type | none |
 
-New token; previous link becomes `SUPERSEDED` immediately. `PENDING` only.
+New token; previous link becomes `SUPERSEDED` on success. If email delivery fails, return `503 EMAIL_DELIVERY_FAILED` and roll back the new invitation and superseding change, leaving the previous invitation pending. Email disabled as `SKIPPED` does not fail the operation. `PENDING` only.
 
 #### Request body
 
@@ -3254,6 +3257,7 @@ Updated invitation object.
 | HTTP | Code | When |
 | --- | --- | --- |
 | `409` | `CANCEL_NOT_ALLOWED` | Not `PENDING` |
+| `503` | `EMAIL_DELIVERY_FAILED` | Invitation email could not be sent; the previous invitation remains pending |
 
 ---
 
