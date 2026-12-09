@@ -133,6 +133,8 @@ Bind these from `.env` / the process environment. Names below are the **backend*
 | `SPRING_MAIL_HOST` / `SPRING_MAIL_PORT` | SMTP (Mailpit `localhost`:`1025` locally). |
 | `SPRING_MAIL_USERNAME` / `SPRING_MAIL_PASSWORD` | Empty for local Mailpit; required if the real server needs auth. |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | `false` locally with Mailpit. |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE` | `false` for Mailpit. `true` for Gmail (and typical port 587 submission). |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | `false` for Mailpit. `true` with Gmail so a plaintext session is refused. |
 | `MAIL_FROM` | From address for invitations, resets, and order mails. |
 | `APP_PUBLIC_BASE_URL` | Absolute origin used **inside email bodies** for invitation, reset, and `/orders/:token` links (the SPA origin, not the API origin). |
 | `SESSION_COOKIE_NAME` | HTTP-only cookie name for the opaque session secret. |
