@@ -31,6 +31,13 @@ public class AdminBootstrap implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        ensureAdmin();
+    }
+
+    /**
+     * Creates the bootstrap Admin when none exists. Used on startup and after a demo reset.
+     */
+    public void ensureAdmin() {
         String email = properties.admin().email();
         String password = properties.admin().password();
         if (email == null || email.isBlank() || password == null || password.isBlank()) {

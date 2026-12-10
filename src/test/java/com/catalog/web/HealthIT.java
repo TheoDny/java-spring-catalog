@@ -23,6 +23,13 @@ class HealthIT extends AbstractPostgresIT {
     }
 
     @Test
+    void demoResetRequiresCronSecret() throws Exception {
+        mockMvc.perform(get("/api/v1/internal/demo-reset"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.error.code").value("UNAUTHENTICATED"));
+    }
+
+    @Test
     void openApiRequiresAuthentication() throws Exception {
         mockMvc.perform(get("/api/v1/swagger-ui/index.html"))
                 .andExpect(status().isUnauthorized());

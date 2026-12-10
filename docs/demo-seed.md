@@ -11,8 +11,20 @@ APP_SEED_DEMO=true
 APP_SEED_PASSWORD=DemoPassword1!
 ```
 
-The seeder runs once on API startup when SKU `DEMO-001` is absent. It is not an HTTP route. Leave `APP_SEED_DEMO=false` in production.
+The seeder runs once on API startup when SKU `DEMO-001` is absent.
 `.env` is loaded via `META-INF/spring.factories` (Spring Boot 4). It overrides `application.yaml` defaults; process environment variables still win.
+
+## Weekly reset (Vercel demo)
+
+The public demo deployment can wipe the database and reload this dataset once a week.
+
+1. Set `APP_SEED_DEMO=true`, `APP_SEED_PASSWORD`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, and `CRON_SECRET` (at least 16 letters/numbers) on the Vercel project.
+2. Root `vercel.json` schedules `GET /api/v1/internal/demo-reset` at `0 0 * * 0` (Sunday 00:00 UTC). Vercel sends `Authorization: Bearer <CRON_SECRET>`.
+3. The handler truncates all application tables (Flyway history is kept), reinserts the singleton `homepage_settings` row, recreates the Admin account, runs the demo seed, and deletes leftover public/private S3 objects that belonged to the previous dataset.
+
+Without a matching `CRON_SECRET`, the route returns `401` `UNAUTHENTICATED`. When `APP_SEED_DEMO` is not `true`, a valid secret still yields `404` `NOT_FOUND`. Leave `APP_SEED_DEMO=false` and `CRON_SECRET` empty on a real production shop.
+
+Hobby plans run the expression at most once per day and may fire anywhere inside the scheduled hour.
 
 The admin account is still created by `AdminBootstrap` (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) and is independent of this dataset.
 

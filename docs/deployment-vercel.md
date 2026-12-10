@@ -10,7 +10,7 @@ must be external services.
 - Select the **Container** framework preset if Vercel does not select it
   automatically from the root `Dockerfile`.
 - Set `PORT=8080` so Spring Boot and the container runtime use the same port.
-- Keep `APP_SEED_DEMO=false` in production.
+- For the **public demo**, set `APP_SEED_DEMO=true` so the weekly cron can restore the seed dataset. Keep `APP_SEED_DEMO=false` on a real production shop.
 
 ## Runtime environment
 
@@ -38,12 +38,20 @@ credentials from `.env.example`.
 | `ADMIN_EMAIL` | Initial administrator email |
 | `ADMIN_PASSWORD` | Unique, strong initial administrator password |
 | `EMAIL_ENABLED` | `false` until production SMTP is configured |
+| `APP_SEED_DEMO` | `true` on the public demo so startup seed and weekly reset can run |
+| `APP_SEED_PASSWORD` | Password for `employee@localhost.com`, `manager@localhost.com`, `customer@localhost.com` |
+| `CRON_SECRET` | Random 16+ letter/number string; Vercel sends it as `Authorization: Bearer` to the weekly reset |
 
 Spring Boot runs Flyway before JPA uses the schema. Lazy bean initialization is
 enabled to let the container bind to Vercel's port within its startup window;
 the first data-backed request on a cold instance can take longer while Flyway
 and JPA initialize. The database user must be allowed to create or update the
 application's schema.
+
+Root `vercel.json` registers a production Cron Job: every Sunday at 00:00 UTC it
+`GET`s `/api/v1/internal/demo-reset`. That route wipes application tables, restores
+Admin + demo seed, and deletes leftover media objects. See [demo seed](demo-seed.md).
+Hobby invocations may land anywhere inside the scheduled hour.
 
 When connecting the Neon resource to Vercel, select the API project's Production
 environment. The integration supplies the host, database name, user and password

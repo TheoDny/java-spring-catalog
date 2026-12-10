@@ -10,7 +10,8 @@ public record AppProperties(
         Email email,
         Admin admin,
         S3 s3,
-        Seed seed
+        Seed seed,
+        Cron cron
 ) {
     public record Cors(String allowedOrigins) {
     }
@@ -25,6 +26,9 @@ public record AppProperties(
     }
 
     public record Seed(boolean demo, String password) {
+    }
+
+    public record Cron(String secret) {
     }
 
     public record S3(

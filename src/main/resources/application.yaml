@@ -54,6 +54,8 @@ app:
   seed:
     demo: ${APP_SEED_DEMO:false}
     password: ${APP_SEED_PASSWORD:DemoPassword1!}
+  cron:
+    secret: ${CRON_SECRET:}
   s3:
     endpoint: ${S3_ENDPOINT:${AWS_ENDPOINT_URL_S3:http://localhost:3900}}
     region: ${S3_REGION:${AWS_REGION:garage}}

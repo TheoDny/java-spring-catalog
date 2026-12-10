@@ -50,6 +50,10 @@ public class DemoSeeder implements ApplicationRunner {
             log.info("Demo seed skipped: DEMO-001 already exists");
             return;
         }
+        seedNow();
+    }
+
+    void seedNow() {
         commerce.seed(catalog.seed());
         log.info(
                 "Demo seed complete. Accounts: employee@localhost.com, manager@localhost.com, customer@localhost.com (password from APP_SEED_PASSWORD)");

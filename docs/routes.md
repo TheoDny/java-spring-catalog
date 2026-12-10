@@ -3507,6 +3507,39 @@ Empty body.
 
 ---
 
+## Internal
+
+### `GET /api/v1/internal/demo-reset`
+
+| | |
+| --- | --- |
+| Auth | Bearer `CRON_SECRET` (`Authorization: Bearer <secret>`). Not a shopper session. |
+| Content-Type | none |
+
+Vercel Cron invokes this path weekly (`vercel.json`, Sunday 00:00 UTC). GET so the platform does not need `X-Catalog-Request`. Truncates application tables, keeps Flyway history, recreates Admin, reloads the demo seed, and deletes leftover S3 objects from the previous dataset. See [demo seed](demo-seed.md).
+
+#### Request body
+
+None.
+
+#### Response `200 OK`
+
+```json
+{
+  "status": "RESET"
+}
+```
+
+#### Errors
+
+| HTTP | Code | When |
+| --- | --- | --- |
+| `401` | `UNAUTHENTICATED` | Missing, blank, or non-matching `CRON_SECRET` |
+| `404` | `NOT_FOUND` | Valid secret but `APP_SEED_DEMO` is not `true` |
+| `500` | `INTERNAL` | `APP_SEED_PASSWORD` is missing or shorter than 8 characters |
+
+---
+
 ## Error code list
 
 | Code | Typical HTTP |
@@ -3539,6 +3572,7 @@ Empty body.
 | `PRODUCT_HIDDEN` | 422 |
 | `EXPIRED` | 422 |
 | `RATE_LIMITED` | 429 |
+| `INTERNAL` | 500 |
 
 ---
 

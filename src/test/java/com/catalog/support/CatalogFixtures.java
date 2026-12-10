@@ -35,6 +35,10 @@ public final class CatalogFixtures {
             int stockQuantity) {
     }
 
+    public static void clearShared() {
+        SHARED.clear();
+    }
+
     public SellableProduct sharedPublishedProduct(Cookie admin, int stockQuantity) throws Exception {
         SellableProduct cached = SHARED.get(stockQuantity);
         if (cached != null) {

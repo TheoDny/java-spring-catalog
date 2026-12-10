@@ -40,7 +40,8 @@ class MailServiceTest {
                 new AppProperties.S3(
                         "http://localhost:3900", "garage", true, "k", "s",
                         "catalog-public", "catalog-private", "http://localhost:3902"),
-                new AppProperties.Seed(false, "DemoPassword1!"));
+                new AppProperties.Seed(false, "DemoPassword1!"),
+                new AppProperties.Cron(""));
         enabled = new AppProperties(
                 disabled.publicBaseUrl(),
                 disabled.cors(),
@@ -48,7 +49,8 @@ class MailServiceTest {
                 new AppProperties.Email(true, "noreply@localhost.com"),
                 disabled.admin(),
                 disabled.s3(),
-                disabled.seed());
+                disabled.seed(),
+                disabled.cron());
     }
 
     @Test
