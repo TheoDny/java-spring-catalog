@@ -261,7 +261,7 @@ public class CheckoutService {
         } else {
             payUrl = properties.publicBaseUrl() + "/account/orders/" + order.getId();
         }
-        mail.sendQuietly(
+        mail.send(
                 order.getShopperEmail(),
                 EmailKind.ORDER_PREORDER,
                 "Preorder " + order.getReference(),

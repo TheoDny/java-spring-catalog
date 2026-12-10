@@ -83,7 +83,7 @@ public class StaffInvitationService {
         invitation.setInvitedBy(inviter);
         invitations.save(invitation);
         String link = properties.publicBaseUrl() + "/auth/invitation/" + secret;
-        mail.sendQuietly(invitation.getEmail(), EmailKind.INVITATION, "Staff invitation", "Accept: " + link, null);
+        mail.send(invitation.getEmail(), EmailKind.INVITATION, "Staff invitation", "Accept: " + link, null);
         return item(invitation);
     }
 
@@ -105,7 +105,7 @@ public class StaffInvitationService {
         next.setInvitedBy(invitation.getInvitedBy());
         invitations.save(next);
         String link = properties.publicBaseUrl() + "/auth/invitation/" + secret;
-        mail.sendQuietly(next.getEmail(), EmailKind.INVITATION, "Staff invitation", "Accept: " + link, null);
+        mail.send(next.getEmail(), EmailKind.INVITATION, "Staff invitation", "Accept: " + link, null);
         return item(next);
     }
 

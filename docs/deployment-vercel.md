@@ -60,7 +60,6 @@ origin. This keeps the session cookie first-party and preserves the API's
 `SameSite=Lax` configuration. Set `VITE_PUBLIC_MEDIA_BASE_URL` to the public
 media HTTPS URL if the API returns media keys without a complete image URL.
 
-The free Supabase database tier has a 500 MB database limit and can pause after
-a week of low activity. Cloudflare R2's free allowance currently includes
-10 GB-month of Standard storage with no egress fees. Both quotas and provider
-terms can change; check usage before relying on them for live customers.
+Cloudflare R2's free allowance currently includes 10 GB-month of Standard
+storage with no egress fees. Provider quotas and terms can change; check usage
+before relying on them for live customers.

@@ -1,8 +1,14 @@
 package com.catalog.mail;
 
-public class MailSendException extends RuntimeException {
+import org.springframework.http.HttpStatus;
 
-    public MailSendException(String message, Throwable cause) {
-        super(message, cause);
+import com.catalog.common.error.ApiException;
+import com.catalog.common.error.ErrorCode;
+
+public class MailSendException extends ApiException {
+
+    public MailSendException(Throwable cause) {
+        super(HttpStatus.SERVICE_UNAVAILABLE, ErrorCode.EMAIL_DELIVERY_FAILED, "Email delivery failed.");
+        initCause(cause);
     }
 }

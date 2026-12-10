@@ -23,15 +23,13 @@ public class MailService {
     }
 
     /**
-     * Persists {@code outbound_emails} after the send attempt. Callers should catch
-     * {@link MailSendException} so the business action still commits.
+     * Persists successful and skipped attempts. A delivery failure leaves no
+     * outbound-email row and is propagated to the caller.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void send(String to, EmailKind kind, String subject, String body, String saleOrderReference) {
         boolean enabled = properties.email().enabled();
         DeliveryStatus status = DeliveryStatus.SKIPPED;
-        String error = null;
-        MailException sendFailure = null;
         if (enabled) {
             try {
                 SimpleMailMessage message = new SimpleMailMessage();
@@ -42,9 +40,7 @@ public class MailService {
                 mailSender.send(message);
                 status = DeliveryStatus.SENT;
             } catch (MailException ex) {
-                status = DeliveryStatus.FAILED;
-                error = trimError(ex.getMessage());
-                sendFailure = ex;
+                throw new MailSendException(ex);
             }
         }
         OutboundEmail row = new OutboundEmail();
@@ -54,25 +50,14 @@ public class MailService {
         row.setBody(body);
         row.setSaleOrderReference(saleOrderReference);
         row.setDeliveryStatus(status);
-        row.setErrorDetail(error);
         emails.save(row);
-        if (sendFailure != null) {
-            throw new MailSendException("SMTP delivery failed.", sendFailure);
-        }
     }
 
     public void sendQuietly(String to, EmailKind kind, String subject, String body, String saleOrderReference) {
         try {
             send(to, kind, subject, body, saleOrderReference);
         } catch (MailSendException ignored) {
-            // Spec §22.19: mail failure does not undo the business action.
+            // Some events keep their business result when notification fails.
         }
-    }
-
-    private static String trimError(String message) {
-        if (message == null || message.isBlank()) {
-            return "SMTP send failed.";
-        }
-        return message.length() > 2000 ? message.substring(0, 2000) : message;
     }
 }
