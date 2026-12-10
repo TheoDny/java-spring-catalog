@@ -1,6 +1,7 @@
 package com.catalog.order;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -44,11 +45,14 @@ public class GuestOrderService {
         return views.shopperDetail(order, null, false);
     }
 
+    /** Places the PREORDER and includes `accessToken` once for paid-order detail. */
     @Transactional
     public Map<String, Object> pay(String token) {
         SaleOrder order = requireUnpaid(token);
-        payment.pay(order);
-        return views.shopperDetail(order, null, false);
+        OrderPaymentService.PaidOrder paid = payment.pay(order);
+        Map<String, Object> body = new HashMap<>(views.shopperDetail(paid.order(), null, false));
+        body.put("accessToken", paid.accessToken());
+        return body;
     }
 
     @Transactional

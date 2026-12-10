@@ -237,7 +237,7 @@ class DemoCommerceSeeder {
     }
 
     private SaleOrder pay(SaleOrder order) {
-        return payment.pay(order);
+        return payment.pay(order).order();
     }
 
     private void advance(SaleOrder order, SaleOrderStatus target, Account actor) {

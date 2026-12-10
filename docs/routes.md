@@ -1635,7 +1635,7 @@ Same pending-order JSON as customer `PREORDER` detail (no account fields).
 | Auth | Guest unpaid token |
 | Content-Type | none |
 
-After success, the unpaid token must **not** open paid detail (`404` on GET unpaid). Guest follows the emailed access token.
+After success, the unpaid token must **not** open paid detail (`404` on GET unpaid). The JSON includes `accessToken` once so the SPA can open `/orders/{accessToken}`.
 
 #### Request body
 
@@ -1643,7 +1643,7 @@ None.
 
 #### Response `200 OK`
 
-Paid shopper order JSON (`status: "PLACED"`). Do not put `unpaidToken` on this payload.
+Paid shopper order JSON (`status: "PLACED"`, `accessToken` plaintext once). Do not put `unpaidToken` on this payload.
 
 #### Errors
 
