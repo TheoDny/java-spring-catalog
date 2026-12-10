@@ -63,6 +63,7 @@ class CheckoutIT extends AbstractPostgresIT {
 
         JsonNode paid = http.postEmpty("/api/v1/preorders/unpaid/" + unpaid + "/pay", null, 200);
         assertThat(paid.get("status").asText()).isEqualTo("PLACED");
+        assertThat(paid.get("accessToken").asText()).isNotBlank();
     }
 
     @Test
