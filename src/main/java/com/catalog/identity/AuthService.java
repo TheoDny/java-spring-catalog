@@ -20,6 +20,7 @@ import com.catalog.common.error.Errors;
 import com.catalog.config.AppProperties;
 import com.catalog.mail.EmailKind;
 import com.catalog.mail.MailService;
+import com.catalog.mail.MailTemplates;
 import com.catalog.order.SaleOrder;
 import com.catalog.order.SaleOrderRepository;
 import com.catalog.order.ShopperType;
@@ -44,6 +45,7 @@ public class AuthService {
     private final PasswordResetTokenRepository resetTokens;
     private final InvitationRepository invitations;
     private final MailService mailService;
+    private final MailTemplates mailTemplates;
     private final AppProperties properties;
     private final ImageStorageService images;
     private final SlidingWindowRateLimiter rateLimiter;
@@ -59,6 +61,7 @@ public class AuthService {
             PasswordResetTokenRepository resetTokens,
             InvitationRepository invitations,
             MailService mailService,
+            MailTemplates mailTemplates,
             AppProperties properties,
             ImageStorageService images,
             SlidingWindowRateLimiter rateLimiter) {
@@ -72,6 +75,7 @@ public class AuthService {
         this.resetTokens = resetTokens;
         this.invitations = invitations;
         this.mailService = mailService;
+        this.mailTemplates = mailTemplates;
         this.properties = properties;
         this.images = images;
         this.rateLimiter = rateLimiter;
@@ -152,8 +156,7 @@ public class AuthService {
             mailService.send(
                     account.getEmail(),
                     EmailKind.PASSWORD_RESET,
-                    "Password reset",
-                    "Reset your password: " + link,
+                    mailTemplates.passwordReset(link),
                     null);
         });
     }

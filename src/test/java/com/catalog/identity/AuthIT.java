@@ -210,7 +210,7 @@ class AuthIT extends AbstractPostgresIT {
                 .orElseThrow();
         int idx = mail.getBody().indexOf("token=");
         assertThat(idx).isGreaterThanOrEqualTo(0);
-        return mail.getBody().substring(idx + "token=".length()).trim();
+        return mail.getBody().substring(idx + "token=".length()).trim().split("\\s+")[0];
     }
 
     private String invitationToken(String email) {

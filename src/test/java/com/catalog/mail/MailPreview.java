@@ -55,6 +55,7 @@ public final class MailPreview {
     static void addSamples(MailTemplates templates, Map<String, RenderedMail> mails) {
         String shop = "http://localhost:5173";
         mails.put("invitation", templates.invitation(shop + "/auth/invitation/sample-token", "EMPLOYEE"));
+        mails.put("password-reset", templates.passwordReset(shop + "/auth/reset-password?token=sample-token"));
     }
 
     private static String escape(String value) {

@@ -43,6 +43,18 @@ public class MailTemplates {
                 Map.of("role", role));
     }
 
+    public RenderedMail passwordReset(String resetUrl) {
+        return compose(
+                "password-reset",
+                "Password reset",
+                "Reset your Catalog password.",
+                "Reset your password",
+                "This link expires in 5 minutes. If you did not request it, you can ignore this message.",
+                "Reset password",
+                resetUrl,
+                Map.of());
+    }
+
     RenderedMail compose(
             String textName,
             String subject,

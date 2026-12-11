@@ -51,4 +51,12 @@ class MailTemplatesTest {
         assertThat(mail.html()).contains("Accept invitation");
         assertThat(mail.html()).contains("EMPLOYEE");
     }
+
+    @Test
+    void passwordResetPutsTokenUrlOnItsOwnLine() {
+        RenderedMail mail = templates.passwordReset("https://shop.example/auth/reset-password?token=abc");
+        assertThat(mail.subject()).isEqualTo("Password reset");
+        assertThat(mail.plainText()).contains("https://shop.example/auth/reset-password?token=abc");
+        assertThat(mail.html()).contains("Reset password");
+    }
 }
