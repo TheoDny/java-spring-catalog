@@ -18,10 +18,12 @@ import com.catalog.common.api.PageResponse;
 import com.catalog.common.api.Pagination;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
+import com.catalog.config.AppProperties;
 import com.catalog.identity.Account;
 import com.catalog.identity.AccountRepository;
 import com.catalog.mail.EmailKind;
 import com.catalog.mail.MailService;
+import com.catalog.mail.MailTemplates;
 import com.catalog.stock.StockService;
 
 @Service
@@ -44,6 +46,8 @@ public class CustomerOrderService {
     private final DeliveryRepository deliveries;
     private final StockService stock;
     private final MailService mail;
+    private final MailTemplates mailTemplates;
+    private final AppProperties properties;
     private final OrderWriter orderWriter;
 
     public CustomerOrderService(
@@ -56,6 +60,8 @@ public class CustomerOrderService {
             DeliveryRepository deliveries,
             StockService stock,
             MailService mail,
+            MailTemplates mailTemplates,
+            AppProperties properties,
             OrderWriter orderWriter) {
         this.orders = orders;
         this.accounts = accounts;
@@ -66,6 +72,8 @@ public class CustomerOrderService {
         this.deliveries = deliveries;
         this.stock = stock;
         this.mail = mail;
+        this.mailTemplates = mailTemplates;
+        this.properties = properties;
         this.orderWriter = orderWriter;
     }
 
@@ -142,8 +150,7 @@ public class CustomerOrderService {
         mail.sendQuietly(
                 order.getShopperEmail(),
                 EmailKind.ORDER_CANCELLED,
-                "Order cancelled " + order.getReference(),
-                motive == null ? "Your order was cancelled." : motive,
+                mailTemplates.orderCancelled(order.getReference(), motive, properties.publicBaseUrl()),
                 order.getReference());
     }
 }

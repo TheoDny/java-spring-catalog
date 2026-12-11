@@ -100,4 +100,12 @@ class MailTemplatesTest {
         assertThat(mail.plainText()).contains("SO-5");
         assertThat(mail.html()).contains("delivered");
     }
+
+    @Test
+    void orderCancelledIncludesMotive() {
+        RenderedMail mail = templates.orderCancelled("SO-6", "Out of stock", "https://shop.example");
+        assertThat(mail.subject()).isEqualTo("Order cancelled SO-6");
+        assertThat(mail.plainText()).contains("Out of stock");
+        assertThat(mail.html()).contains("Out of stock");
+    }
 }

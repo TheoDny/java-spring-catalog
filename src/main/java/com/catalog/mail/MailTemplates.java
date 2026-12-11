@@ -115,6 +115,19 @@ public class MailTemplates {
                 Map.of("reference", reference));
     }
 
+    public RenderedMail orderCancelled(String reference, String motive, String shopUrl) {
+        String reason = motive == null || motive.isBlank() ? "No motive was given." : motive.trim();
+        return compose(
+                "order-cancelled",
+                "Order cancelled " + reference,
+                "Your order " + reference + " was cancelled.",
+                "Your order was cancelled",
+                "Order " + reference + " was cancelled. " + reason,
+                "Visit the store",
+                shopUrl,
+                Map.of("reference", reference, "motive", reason));
+    }
+
     RenderedMail compose(
             String textName,
             String subject,

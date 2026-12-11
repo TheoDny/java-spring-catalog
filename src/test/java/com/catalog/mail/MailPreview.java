@@ -61,6 +61,7 @@ public final class MailPreview {
         mails.put("order-preparing", templates.orderPreparing("SO-1001", shop));
         mails.put("order-shipped", templates.orderShipped("SO-1001", shop));
         mails.put("order-delivered", templates.orderDelivered("SO-1001", shop));
+        mails.put("order-cancelled", templates.orderCancelled("SO-1001", "Customer changed their mind.", shop));
     }
 
     private static String escape(String value) {
