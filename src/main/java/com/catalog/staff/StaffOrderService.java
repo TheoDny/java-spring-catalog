@@ -122,7 +122,11 @@ public class StaffOrderService {
         delivery.setDeliveredAt(Instant.now());
         orderWriter.recordDeliveryEvent(delivery, "DELIVERED", actor);
         orderWriter.recordEvent(order, SaleOrderStatus.DELIVERED.name(), actor);
-        mail.sendQuietly(order.getShopperEmail(), EmailKind.ORDER_DELIVERED, "Delivered", "Delivered " + order.getReference(), order.getReference());
+        mail.sendQuietly(
+                order.getShopperEmail(),
+                EmailKind.ORDER_DELIVERED,
+                mailTemplates.orderDelivered(order.getReference(), properties.publicBaseUrl()),
+                order.getReference());
         return views.staffDetail(order, actor);
     }
 

@@ -103,6 +103,18 @@ public class MailTemplates {
                 Map.of("reference", reference));
     }
 
+    public RenderedMail orderDelivered(String reference, String shopUrl) {
+        return compose(
+                "order-delivered",
+                "Order " + reference + " was delivered",
+                "Your order " + reference + " was delivered.",
+                "Your order was delivered",
+                "Order " + reference + " is marked as delivered (simulated).",
+                "Visit the store",
+                shopUrl,
+                Map.of("reference", reference));
+    }
+
     RenderedMail compose(
             String textName,
             String subject,

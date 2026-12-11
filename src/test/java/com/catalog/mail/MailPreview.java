@@ -60,6 +60,7 @@ public final class MailPreview {
         mails.put("order-placed", templates.orderPlaced("SO-1001", shop + "/orders/sample-token"));
         mails.put("order-preparing", templates.orderPreparing("SO-1001", shop));
         mails.put("order-shipped", templates.orderShipped("SO-1001", shop));
+        mails.put("order-delivered", templates.orderDelivered("SO-1001", shop));
     }
 
     private static String escape(String value) {

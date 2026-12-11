@@ -92,4 +92,12 @@ class MailTemplatesTest {
         assertThat(mail.plainText()).contains("SO-4");
         assertThat(mail.html()).contains("on the way");
     }
+
+    @Test
+    void orderDeliveredIncludesReference() {
+        RenderedMail mail = templates.orderDelivered("SO-5", "https://shop.example");
+        assertThat(mail.subject()).contains("delivered");
+        assertThat(mail.plainText()).contains("SO-5");
+        assertThat(mail.html()).contains("delivered");
+    }
 }
