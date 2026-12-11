@@ -141,8 +141,12 @@ class MailFailureRollbackIT extends AbstractPostgresIT {
     }
 
     private void failMailFor(String email, EmailKind kind) {
-        doThrow(new MailSendException(new IllegalStateException("SMTP unavailable")))
+        MailSendException failure = new MailSendException(new IllegalStateException("SMTP unavailable"));
+        doThrow(failure)
                 .when(mail)
                 .send(eq(email), eq(kind), anyString(), anyString(), nullable(String.class));
+        doThrow(failure)
+                .when(mail)
+                .send(eq(email), eq(kind), org.mockito.ArgumentMatchers.any(RenderedMail.class), nullable(String.class));
     }
 }

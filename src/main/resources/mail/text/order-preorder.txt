@@ -1,0 +1,8 @@
+Your preorder is reserved
+
+Order [(${reference})] is held for 24 hours. Pay or cancel from the link below.
+
+Pay or cancel:
+[(${ctaUrl})]
+
+[(${footer})]

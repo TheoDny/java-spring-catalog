@@ -23,6 +23,7 @@ import com.catalog.identity.InvitationStatus;
 import com.catalog.identity.TokenHasher;
 import com.catalog.mail.EmailKind;
 import com.catalog.mail.MailService;
+import com.catalog.mail.MailTemplates;
 
 @Service
 public class StaffInvitationService {
@@ -33,6 +34,7 @@ public class StaffInvitationService {
     private final AccountRepository accounts;
     private final TokenHasher tokenHasher;
     private final MailService mail;
+    private final MailTemplates mailTemplates;
     private final AppProperties properties;
 
     public StaffInvitationService(
@@ -40,11 +42,13 @@ public class StaffInvitationService {
             AccountRepository accounts,
             TokenHasher tokenHasher,
             MailService mail,
+            MailTemplates mailTemplates,
             AppProperties properties) {
         this.invitations = invitations;
         this.accounts = accounts;
         this.tokenHasher = tokenHasher;
         this.mail = mail;
+        this.mailTemplates = mailTemplates;
         this.properties = properties;
     }
 
@@ -83,7 +87,11 @@ public class StaffInvitationService {
         invitation.setInvitedBy(inviter);
         invitations.save(invitation);
         String link = properties.publicBaseUrl() + "/auth/invitation/" + secret;
-        mail.send(invitation.getEmail(), EmailKind.INVITATION, "Staff invitation", "Accept: " + link, null);
+        mail.send(
+                invitation.getEmail(),
+                EmailKind.INVITATION,
+                mailTemplates.invitation(link, invitation.getRole().name()),
+                null);
         return item(invitation);
     }
 
@@ -105,7 +113,7 @@ public class StaffInvitationService {
         next.setInvitedBy(invitation.getInvitedBy());
         invitations.save(next);
         String link = properties.publicBaseUrl() + "/auth/invitation/" + secret;
-        mail.send(next.getEmail(), EmailKind.INVITATION, "Staff invitation", "Accept: " + link, null);
+        mail.send(next.getEmail(), EmailKind.INVITATION, mailTemplates.invitation(link, next.getRole().name()), null);
         return item(next);
     }
 

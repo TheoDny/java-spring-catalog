@@ -23,6 +23,7 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springframework.boot:spring-boot-starter-mail")
+    implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
     implementation("org.springframework.boot:spring-boot-starter-flyway")
     implementation("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")
@@ -48,4 +49,16 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform()
     maxParallelForks = 1
+}
+
+tasks.register<JavaExec>("previewMail") {
+    group = "documentation"
+    description = "Write every HTML mail kind to build/mail-preview without SMTP"
+    classpath = sourceSets["test"].runtimeClasspath
+    mainClass.set("com.catalog.mail.MailPreview")
+    dependsOn(tasks.testClasses)
+    val out = layout.buildDirectory.dir("mail-preview")
+    doFirst {
+        args(out.get().asFile.absolutePath)
+    }
 }

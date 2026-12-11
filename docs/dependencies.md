@@ -42,7 +42,8 @@ Related: [Functional specification](FUNCTIONAL_SPECIFICATION.md),
 | `spring-boot-starter-security` | Email/password login for Customer and Employee+. HTTP-only cookie holds an **opaque** session secret (hashed in `sessions`). List and revoke other sessions (§2.7). Role checks: Guest vs Customer vs Employee / Manager / Admin, including “staff may use a cart but cannot create a shopper order”. Not JWT-as-session: the schema is a server session table with revocation and last-seen. |
 | `spring-boot-starter-data-jpa` | Repositories and transactions: reserve stock on `PREORDER`, release on cancel/expiry, accept restock as the only stock increase, freeze line snapshots. |
 | `spring-boot-starter-validation` | `@Valid` on write endpoints (register, addresses, product, VAT, restock, invitation). |
-| `spring-boot-starter-mail` | SMTP for invitations, password reset (5-minute one-time link), and parcel-status mails (`PLACED` … `CANCELLED`). See [Mail](#mail). |
+| `spring-boot-starter-mail` | SMTP for invitations, password reset (5-minute one-time link), and parcel-status mails (`PLACED` … `CANCELLED`). Messages are `multipart/alternative` (HTML + plaintext). See [Mail](#mail). |
+| `spring-boot-starter-thymeleaf` | Email templates only (`src/main/resources/mail/`). The REST API does not render Thymeleaf views (`spring.thymeleaf.enabled=false`). |
 | `spring-boot-starter-actuator` (optional later) | Health for compose (API, datasource). Not required on day one. |
 | `spring-boot-starter-flyway` + `flyway-database-postgresql` | Apply reference schema and later deltas (including `outbound_emails.delivery_status`). PostgreSQL needs the Flyway database module in addition to the starter. |
 | `postgresql` JDBC driver | PostgreSQL 16+. Use `pg_trgm` and `tsvector` already defined in the schema for catalog and staff search — no Elasticsearch. |
@@ -99,7 +100,11 @@ Every mail path **inserts** a row in `outbound_emails` after the send attempt, t
 
 Callers (place order, invite staff, request password reset, delivery status changes) **may catch** that error so the business transaction still commits. Spec §22.19: send failure does not undo the business action. The thrown error is for the mail helper itself, not a required API 500.
 
+SMTP uses `multipart/alternative`: HTML from Thymeleaf (`mail/html`) plus a plaintext part. `outbound_emails.body` stores the plaintext so Mailpit, logs, and tests can read links without parsing MIME.
+
 When `EMAIL_ENABLED=false`, nobody receives the message; the row (and logs) are how a developer inspects the would-be body. For a realistic local loop, set `EMAIL_ENABLED=true` and use Mailpit.
+
+To review HTML for every kind without SMTP, run `./gradlew previewMail` and open `build/mail-preview/index.html`.
 
 ---
 

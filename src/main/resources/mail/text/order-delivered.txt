@@ -1,0 +1,8 @@
+Your order was delivered
+
+Order [(${reference})] is marked as delivered (simulated).
+
+[(${ctaLabel})]:
+[(${ctaUrl})]
+
+[(${footer})]

@@ -79,7 +79,7 @@ git branch -d feature/<short-name>
 
 Done when: `develop` contains a merge commit whose parents are previous `develop` and the feature branch, `git status` is clean, and the local feature branch is deleted.
 
-If a remote exists, `git push origin develop` after the merge.
+If a remote exists, `git push origin develop` after the merge only if it was explicitly asked for.
 
 ### 5. Next change
 
