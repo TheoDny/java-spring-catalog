@@ -1,0 +1,78 @@
+package com.catalog.mail;
+
+import java.util.Locale;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.stereotype.Component;
+import org.thymeleaf.TemplateEngine;
+import org.thymeleaf.context.Context;
+
+@Component
+public class MailTemplates {
+
+    static final String SHOP_NAME = "MyCatalog";
+    static final String FOOTER = "This is a demo catalog. Payments and delivery are simulated.";
+
+    private final TemplateEngine templates;
+
+    public MailTemplates(@Qualifier("emailTemplateEngine") TemplateEngine templates) {
+        this.templates = templates;
+    }
+
+    /**
+     * Shared HTML shell around a plain intro. Used until a kind has its own
+     * copy templates. Persisted plaintext stays {@code intro} so existing
+     * callers and tests keep working.
+     */
+    public RenderedMail wrap(String subject, String intro) {
+        return renderShell(subject, subject, subject, intro, null, null, intro);
+    }
+
+    RenderedMail compose(
+            String textName,
+            String subject,
+            String preheader,
+            String heading,
+            String intro,
+            String ctaLabel,
+            String ctaUrl,
+            Map<String, Object> extras) {
+        Context ctx = shellContext(preheader, heading, intro, ctaLabel, ctaUrl);
+        extras.forEach(ctx::setVariable);
+        String html = templates.process("html/layout", ctx);
+        String text = templates.process("text/" + textName, ctx);
+        return new RenderedMail(subject, text.replace("\r\n", "\n").trim(), html);
+    }
+
+    RenderedMail renderShell(
+            String subject,
+            String preheader,
+            String heading,
+            String intro,
+            String ctaLabel,
+            String ctaUrl,
+            String plainText) {
+        Context ctx = shellContext(preheader, heading, intro, ctaLabel, ctaUrl);
+        String html = templates.process("html/layout", ctx);
+        return new RenderedMail(subject, plainText, html);
+    }
+
+    private static Context shellContext(
+            String preheader,
+            String heading,
+            String intro,
+            String ctaLabel,
+            String ctaUrl) {
+        Context ctx = new Context(Locale.ENGLISH);
+        ctx.setVariable("shopName", SHOP_NAME);
+        ctx.setVariable("preheader", preheader);
+        ctx.setVariable("heading", heading);
+        ctx.setVariable("intro", intro);
+        ctx.setVariable("ctaLabel", ctaLabel);
+        ctx.setVariable("ctaUrl", ctaUrl);
+        ctx.setVariable("hasCta", ctaUrl != null && !ctaUrl.isBlank());
+        ctx.setVariable("footer", FOOTER);
+        return ctx;
+    }
+}

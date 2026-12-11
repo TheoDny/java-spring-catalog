@@ -1,0 +1,43 @@
+package com.catalog.mail;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+class MailTemplatesTest {
+
+    private MailTemplates templates;
+
+    @BeforeEach
+    void engine() {
+        templates = new MailTemplates(new MailTemplateConfig().emailTemplateEngine());
+    }
+
+    @Test
+    void wrapRendersSharedHtmlShellAroundPlainIntro() {
+        RenderedMail mail = templates.wrap("Staff invitation", "Accept: https://shop.example/auth/invitation/tok");
+        assertThat(mail.subject()).isEqualTo("Staff invitation");
+        assertThat(mail.plainText()).isEqualTo("Accept: https://shop.example/auth/invitation/tok");
+        assertThat(mail.html()).contains("MyCatalog");
+        assertThat(mail.html()).contains("Staff invitation");
+        assertThat(mail.html()).contains("Accept: https://shop.example/auth/invitation/tok");
+        assertThat(mail.html()).contains("demo catalog");
+        assertThat(mail.html()).doesNotContain("If the button does not work");
+    }
+
+    @Test
+    void shellShowsCtaWhenUrlPresent() {
+        RenderedMail mail = templates.renderShell(
+                "Reset",
+                "Reset your password",
+                "Password reset",
+                "Use the button to choose a new password.",
+                "Reset password",
+                "https://shop.example/auth/reset-password?token=abc",
+                "plain");
+        assertThat(mail.html()).contains("Reset password");
+        assertThat(mail.html()).contains("https://shop.example/auth/reset-password?token=abc");
+        assertThat(mail.html()).contains("If the button does not work");
+    }
+}
