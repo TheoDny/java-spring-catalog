@@ -79,6 +79,18 @@ public class MailTemplates {
                 Map.of("reference", reference));
     }
 
+    public RenderedMail orderPreparing(String reference, String shopUrl) {
+        return compose(
+                "order-preparing",
+                "Order " + reference + " is being prepared",
+                "Your order " + reference + " is being prepared.",
+                "We are preparing your order",
+                "Order " + reference + " is now being prepared.",
+                "Visit the store",
+                shopUrl,
+                Map.of("reference", reference));
+    }
+
     RenderedMail compose(
             String textName,
             String subject,

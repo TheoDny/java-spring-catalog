@@ -76,4 +76,12 @@ class MailTemplatesTest {
         assertThat(mail.plainText()).doesNotContain("/orders/access/");
         assertThat(mail.html()).contains("Track order");
     }
+
+    @Test
+    void orderPreparingIncludesReference() {
+        RenderedMail mail = templates.orderPreparing("SO-3", "https://shop.example");
+        assertThat(mail.subject()).contains("SO-3");
+        assertThat(mail.plainText()).contains("being prepared");
+        assertThat(mail.html()).contains("Visit the store");
+    }
 }

@@ -58,6 +58,7 @@ public final class MailPreview {
         mails.put("password-reset", templates.passwordReset(shop + "/auth/reset-password?token=sample-token"));
         mails.put("order-preorder", templates.orderPreorder("SO-1001", shop + "/preorders/sample-token"));
         mails.put("order-placed", templates.orderPlaced("SO-1001", shop + "/orders/sample-token"));
+        mails.put("order-preparing", templates.orderPreparing("SO-1001", shop));
     }
 
     private static String escape(String value) {
