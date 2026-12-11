@@ -1635,7 +1635,7 @@ Same pending-order JSON as customer `PREORDER` detail (no account fields).
 | Auth | Guest unpaid token |
 | Content-Type | none |
 
-After success, the unpaid token must **not** open paid detail (`404` on GET unpaid). The JSON includes `accessToken` once so the SPA can open `/orders/{accessToken}`.
+After success, the unpaid token must **not** open paid detail (`404` on GET unpaid). The JSON includes `accessToken` once so the SPA can open `/orders/{accessToken}`. The `ORDER_PLACED` email uses that same SPA path (`APP_PUBLIC_BASE_URL/orders/{accessToken}`), not the API path `/api/v1/orders/access/{token}`.
 
 #### Request body
 

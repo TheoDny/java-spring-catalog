@@ -87,7 +87,7 @@ public class OrderPaymentService {
         orderWriter.recordEvent(order, SaleOrderStatus.PLACED.name(), null);
         orders.save(order);
 
-        String accessUrl = properties.publicBaseUrl() + "/orders/access/" + accessSecret;
+        String accessUrl = properties.publicBaseUrl() + "/orders/" + accessSecret;
         mail.sendQuietly(
                 order.getShopperEmail(),
                 EmailKind.ORDER_PLACED,
