@@ -32,6 +32,7 @@ import com.catalog.identity.CatalogPrincipal;
 import com.catalog.identity.TokenHasher;
 import com.catalog.mail.EmailKind;
 import com.catalog.mail.MailService;
+import com.catalog.mail.MailTemplates;
 import com.catalog.order.OrderWriter;
 import com.catalog.order.SaleOrder;
 import com.catalog.order.SaleOrderRepository;
@@ -54,6 +55,7 @@ public class CheckoutService {
     private final CartRepository carts;
     private final OrderCancellationService cancellation;
     private final MailService mail;
+    private final MailTemplates mailTemplates;
     private final AppProperties properties;
     private final SlidingWindowRateLimiter rateLimiter;
 
@@ -68,6 +70,7 @@ public class CheckoutService {
             CartRepository carts,
             OrderCancellationService cancellation,
             MailService mail,
+            MailTemplates mailTemplates,
             AppProperties properties,
             SlidingWindowRateLimiter rateLimiter) {
         this.lineBuilder = lineBuilder;
@@ -80,6 +83,7 @@ public class CheckoutService {
         this.carts = carts;
         this.cancellation = cancellation;
         this.mail = mail;
+        this.mailTemplates = mailTemplates;
         this.properties = properties;
         this.rateLimiter = rateLimiter;
     }
@@ -264,8 +268,7 @@ public class CheckoutService {
         mail.send(
                 order.getShopperEmail(),
                 EmailKind.ORDER_PREORDER,
-                "Preorder " + order.getReference(),
-                "Your preorder is reserved. Pay or cancel at " + payUrl,
+                mailTemplates.orderPreorder(order.getReference(), payUrl),
                 order.getReference());
     }
 

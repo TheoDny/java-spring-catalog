@@ -55,6 +55,18 @@ public class MailTemplates {
                 Map.of());
     }
 
+    public RenderedMail orderPreorder(String reference, String payUrl) {
+        return compose(
+                "order-preorder",
+                "Preorder " + reference,
+                "Your preorder " + reference + " is reserved.",
+                "Your preorder is reserved",
+                "Order " + reference + " is held for 24 hours. Pay or cancel from the link below.",
+                "Pay or cancel",
+                payUrl,
+                Map.of("reference", reference));
+    }
+
     RenderedMail compose(
             String textName,
             String subject,

@@ -59,4 +59,12 @@ class MailTemplatesTest {
         assertThat(mail.plainText()).contains("https://shop.example/auth/reset-password?token=abc");
         assertThat(mail.html()).contains("Reset password");
     }
+
+    @Test
+    void orderPreorderIncludesReferenceAndPayUrl() {
+        RenderedMail mail = templates.orderPreorder("SO-1", "https://shop.example/preorders/tok");
+        assertThat(mail.subject()).isEqualTo("Preorder SO-1");
+        assertThat(mail.plainText()).contains("/preorders/tok");
+        assertThat(mail.html()).contains("Pay or cancel");
+    }
 }
