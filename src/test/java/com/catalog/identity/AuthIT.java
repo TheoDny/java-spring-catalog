@@ -222,6 +222,6 @@ class AuthIT extends AbstractPostgresIT {
         String marker = "/auth/invitation/";
         int idx = mail.getBody().indexOf(marker);
         assertThat(idx).isGreaterThanOrEqualTo(0);
-        return mail.getBody().substring(idx + marker.length()).trim();
+        return mail.getBody().substring(idx + marker.length()).trim().split("\\s+")[0];
     }
 }

@@ -29,6 +29,20 @@ public class MailTemplates {
         return renderShell(subject, subject, subject, intro, null, null, intro);
     }
 
+    public RenderedMail invitation(String acceptUrl, String role) {
+        String heading = "You are invited to the staff workspace";
+        String intro = "Join as " + role + ". This invitation expires in 7 days.";
+        return compose(
+                "invitation",
+                "Staff invitation",
+                "Accept your invitation to the Catalog staff workspace.",
+                heading,
+                intro,
+                "Accept invitation",
+                acceptUrl,
+                Map.of("role", role));
+    }
+
     RenderedMail compose(
             String textName,
             String subject,

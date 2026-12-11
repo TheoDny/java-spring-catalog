@@ -53,7 +53,8 @@ public final class MailPreview {
     }
 
     static void addSamples(MailTemplates templates, Map<String, RenderedMail> mails) {
-        mails.put("layout", templates.wrap("Sample", "Shared MyCatalog HTML shell."));
+        String shop = "http://localhost:5173";
+        mails.put("invitation", templates.invitation(shop + "/auth/invitation/sample-token", "EMPLOYEE"));
     }
 
     private static String escape(String value) {

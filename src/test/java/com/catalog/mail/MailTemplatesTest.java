@@ -40,4 +40,15 @@ class MailTemplatesTest {
         assertThat(mail.html()).contains("https://shop.example/auth/reset-password?token=abc");
         assertThat(mail.html()).contains("If the button does not work");
     }
+
+    @Test
+    void invitationIncludesRoleAndAcceptUrl() {
+        RenderedMail mail = templates.invitation("https://shop.example/auth/invitation/tok", "EMPLOYEE");
+        assertThat(mail.subject()).isEqualTo("Staff invitation");
+        assertThat(mail.plainText()).contains("EMPLOYEE");
+        assertThat(mail.plainText()).contains("https://shop.example/auth/invitation/tok");
+        assertThat(mail.plainText()).contains(MailTemplates.FOOTER);
+        assertThat(mail.html()).contains("Accept invitation");
+        assertThat(mail.html()).contains("EMPLOYEE");
+    }
 }
