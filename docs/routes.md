@@ -54,7 +54,7 @@ Error JSON is always:
 | Optimistic lock | Resources with `version` require that integer on writes. Mismatch → `409` `VERSION_CONFLICT`.                                                         |
 | Shopper stock   | Storefront JSON includes `stockQuantity` **only** when exact stock is 0–5. Omit at 6+. Staff APIs always send exact `stockQuantity`.                  |
 | Public media    | `imageUrl` = `{S3_PUBLIC_BASE_URL}/{object_key}` for `PUBLIC` media.                                                                                  |
-| Mail            | Persist `outbound_emails` then follow [dependencies.md](dependencies.md). SMTP failure does not roll back the business action.                        |
+| Mail            | Persist `outbound_emails` (plaintext body) then follow [dependencies.md](dependencies.md). SMTP sends HTML + plaintext. Failure does not roll back the business action. |
 
 ### Auth labels
 

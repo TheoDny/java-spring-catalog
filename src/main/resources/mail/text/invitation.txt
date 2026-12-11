@@ -1,0 +1,8 @@
+You are invited to the staff workspace
+
+Join as [(${role})]. This invitation expires in 7 days.
+
+Accept invitation:
+[(${ctaUrl})]
+
+[(${footer})]

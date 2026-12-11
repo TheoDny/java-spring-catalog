@@ -1,0 +1,8 @@
+We are preparing your order
+
+Order [(${reference})] is now being prepared.
+
+[(${ctaLabel})]:
+[(${ctaUrl})]
+
+[(${footer})]

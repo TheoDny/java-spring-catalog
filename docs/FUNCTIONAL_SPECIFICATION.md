@@ -64,7 +64,7 @@ The application does not reproduce the reference store's branding, content, comm
 - Product publication and removal from the storefront
 - Stock movement history
 - Staff invitations and permitted role changes
-- Simulated transactional emails
+- Simulated transactional emails (HTML with a plaintext alternative)
 
 ### 1.5 Out of scope
 

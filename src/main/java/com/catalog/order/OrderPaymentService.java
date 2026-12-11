@@ -13,6 +13,7 @@ import com.catalog.config.AppProperties;
 import com.catalog.identity.TokenHasher;
 import com.catalog.mail.EmailKind;
 import com.catalog.mail.MailService;
+import com.catalog.mail.MailTemplates;
 
 @Service
 public class OrderPaymentService {
@@ -23,6 +24,7 @@ public class OrderPaymentService {
     private final OrderCancellationService cancellation;
     private final TokenHasher tokenHasher;
     private final MailService mail;
+    private final MailTemplates mailTemplates;
     private final AppProperties properties;
     private final ReferenceSequences references;
 
@@ -33,6 +35,7 @@ public class OrderPaymentService {
             OrderCancellationService cancellation,
             TokenHasher tokenHasher,
             MailService mail,
+            MailTemplates mailTemplates,
             AppProperties properties,
             ReferenceSequences references) {
         this.orders = orders;
@@ -41,6 +44,7 @@ public class OrderPaymentService {
         this.cancellation = cancellation;
         this.tokenHasher = tokenHasher;
         this.mail = mail;
+        this.mailTemplates = mailTemplates;
         this.properties = properties;
         this.references = references;
     }
@@ -91,8 +95,7 @@ public class OrderPaymentService {
         mail.sendQuietly(
                 order.getShopperEmail(),
                 EmailKind.ORDER_PLACED,
-                "Order placed " + order.getReference(),
-                "Your order was placed. Track it at " + accessUrl,
+                mailTemplates.orderPlaced(order.getReference(), accessUrl),
                 order.getReference());
         return new PaidOrder(order, accessSecret);
     }

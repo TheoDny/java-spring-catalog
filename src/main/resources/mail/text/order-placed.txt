@@ -1,0 +1,8 @@
+Your order was placed
+
+Order [(${reference})] is confirmed. Track it from the link below.
+
+Track order:
+[(${ctaUrl})]
+
+[(${footer})]

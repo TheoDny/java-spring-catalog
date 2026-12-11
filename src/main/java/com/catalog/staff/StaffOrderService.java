@@ -17,8 +17,10 @@ import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
 import com.catalog.identity.Account;
 import com.catalog.identity.AccountRepository;
+import com.catalog.config.AppProperties;
 import com.catalog.mail.EmailKind;
 import com.catalog.mail.MailService;
+import com.catalog.mail.MailTemplates;
 import com.catalog.order.CustomerOrderService;
 import com.catalog.order.Delivery;
 import com.catalog.order.DeliveryRepository;
@@ -42,6 +44,8 @@ public class StaffOrderService {
     private final CustomerOrderService customerOrders;
     private final OrderCancellationService cancellation;
     private final MailService mail;
+    private final MailTemplates mailTemplates;
+    private final AppProperties properties;
 
     public StaffOrderService(
             SaleOrderRepository orders,
@@ -51,7 +55,9 @@ public class StaffOrderService {
             OrderWriter orderWriter,
             CustomerOrderService customerOrders,
             OrderCancellationService cancellation,
-            MailService mail) {
+            MailService mail,
+            MailTemplates mailTemplates,
+            AppProperties properties) {
         this.orders = orders;
         this.accounts = accounts;
         this.views = views;
@@ -60,6 +66,8 @@ public class StaffOrderService {
         this.customerOrders = customerOrders;
         this.cancellation = cancellation;
         this.mail = mail;
+        this.mailTemplates = mailTemplates;
+        this.properties = properties;
     }
 
     @Transactional(readOnly = true)
@@ -114,7 +122,11 @@ public class StaffOrderService {
         delivery.setDeliveredAt(Instant.now());
         orderWriter.recordDeliveryEvent(delivery, "DELIVERED", actor);
         orderWriter.recordEvent(order, SaleOrderStatus.DELIVERED.name(), actor);
-        mail.sendQuietly(order.getShopperEmail(), EmailKind.ORDER_DELIVERED, "Delivered", "Delivered " + order.getReference(), order.getReference());
+        mail.sendQuietly(
+                order.getShopperEmail(),
+                EmailKind.ORDER_DELIVERED,
+                mailTemplates.orderDelivered(order.getReference(), properties.publicBaseUrl()),
+                order.getReference());
         return views.staffDetail(order, actor);
     }
 
@@ -168,7 +180,19 @@ public class StaffOrderService {
         }
         orderWriter.recordDeliveryEvent(delivery, deliveryStatus, actor);
         orderWriter.recordEvent(order, to.name(), actor);
-        mail.sendQuietly(order.getShopperEmail(), emailKind, to.name(), to.name() + " " + order.getReference(), order.getReference());
+        if (emailKind == EmailKind.ORDER_PREPARING) {
+            mail.sendQuietly(
+                    order.getShopperEmail(),
+                    emailKind,
+                    mailTemplates.orderPreparing(order.getReference(), properties.publicBaseUrl()),
+                    order.getReference());
+        } else {
+            mail.sendQuietly(
+                    order.getShopperEmail(),
+                    emailKind,
+                    mailTemplates.orderShipped(order.getReference(), properties.publicBaseUrl()),
+                    order.getReference());
+        }
         return views.staffDetail(order, actor);
     }
 
