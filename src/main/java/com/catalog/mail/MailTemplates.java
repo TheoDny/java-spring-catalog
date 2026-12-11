@@ -67,6 +67,18 @@ public class MailTemplates {
                 Map.of("reference", reference));
     }
 
+    public RenderedMail orderPlaced(String reference, String trackUrl) {
+        return compose(
+                "order-placed",
+                "Order placed " + reference,
+                "Your order " + reference + " was placed.",
+                "Your order was placed",
+                "Order " + reference + " is confirmed. Track it from the link below.",
+                "Track order",
+                trackUrl,
+                Map.of("reference", reference));
+    }
+
     RenderedMail compose(
             String textName,
             String subject,

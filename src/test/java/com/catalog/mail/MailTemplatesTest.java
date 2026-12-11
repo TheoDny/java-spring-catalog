@@ -67,4 +67,13 @@ class MailTemplatesTest {
         assertThat(mail.plainText()).contains("/preorders/tok");
         assertThat(mail.html()).contains("Pay or cancel");
     }
+
+    @Test
+    void orderPlacedUsesSpaTrackUrl() {
+        RenderedMail mail = templates.orderPlaced("SO-2", "https://shop.example/orders/tok");
+        assertThat(mail.subject()).isEqualTo("Order placed SO-2");
+        assertThat(mail.plainText()).contains("/orders/tok");
+        assertThat(mail.plainText()).doesNotContain("/orders/access/");
+        assertThat(mail.html()).contains("Track order");
+    }
 }
