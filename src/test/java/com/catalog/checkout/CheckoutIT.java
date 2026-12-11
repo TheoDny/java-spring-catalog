@@ -63,7 +63,11 @@ class CheckoutIT extends AbstractPostgresIT {
 
         JsonNode paid = http.postEmpty("/api/v1/preorders/unpaid/" + unpaid + "/pay", null, 200);
         assertThat(paid.get("status").asText()).isEqualTo("PLACED");
-        assertThat(paid.get("accessToken").asText()).isNotBlank();
+        String accessToken = paid.get("accessToken").asText();
+        assertThat(accessToken).isNotBlank();
+        OutboundEmail placedMail = latestMail(email, EmailKind.ORDER_PLACED);
+        assertThat(placedMail.getBody()).contains("/orders/" + accessToken);
+        assertThat(placedMail.getBody()).doesNotContain("/orders/access/");
     }
 
     @Test
