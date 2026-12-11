@@ -186,8 +186,7 @@ public class StaffOrderService {
             mail.sendQuietly(
                     order.getShopperEmail(),
                     emailKind,
-                    to.name(),
-                    to.name() + " " + order.getReference(),
+                    mailTemplates.orderShipped(order.getReference(), properties.publicBaseUrl()),
                     order.getReference());
         }
         return views.staffDetail(order, actor);
