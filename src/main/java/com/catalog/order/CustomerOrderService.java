@@ -101,8 +101,8 @@ public class CustomerOrderService {
         SecurityHelper.requireCustomer();
         Account account = accounts.findById(SecurityHelper.requirePrincipal().accountId()).orElseThrow(Errors::notFound);
         SaleOrder order = orders.findCustomerOrder(orderId, account.getId()).orElseThrow(Errors::notFound);
-        payment.pay(order);
-        return views.shopperDetail(order, account, true);
+        OrderPaymentService.PaidOrder paid = payment.pay(order);
+        return views.shopperDetail(paid.order(), account, true);
     }
 
     @Transactional
