@@ -14,6 +14,7 @@ import com.catalog.audit.ApplicationLogAction;
 import com.catalog.audit.ApplicationLogActorKind;
 import com.catalog.audit.ApplicationLogResources;
 import com.catalog.audit.ApplicationLogService;
+import com.catalog.common.error.ErrorCode;
 
 @Component
 public class PreorderExpiryJob {
@@ -36,19 +37,35 @@ public class PreorderExpiryJob {
     @Scheduled(fixedDelay = 60_000)
     @Transactional
     public void expirePreorders() {
-        List<SaleOrder> expired = orders.findByStatusAndExpiresAtBefore(SaleOrderStatus.PREORDER, Instant.now());
-        for (SaleOrder order : expired) {
-            UUID id = order.getId();
-            String reference = order.getReference();
-            cancellation.hardDeletePreorder(order);
-            applicationLogs.recordAudit(
+        try {
+            List<SaleOrder> expired = orders.findByStatusAndExpiresAtBefore(SaleOrderStatus.PREORDER, Instant.now());
+            for (SaleOrder order : expired) {
+                UUID id = order.getId();
+                String reference = order.getReference();
+                cancellation.hardDeletePreorder(order);
+                applicationLogs.recordAudit(
+                        ApplicationLogActorKind.SYSTEM,
+                        null,
+                        ApplicationLogAction.PREORDER_EXPIRED,
+                        ApplicationLogResources.ORDER,
+                        id,
+                        "Expired PREORDER " + reference + ".");
+                log.info("Expired preorder {}", reference);
+            }
+        } catch (RuntimeException ex) {
+            log.error("Preorder expiry job failed", ex);
+            applicationLogs.recordError(
+                    ApplicationLogAction.JOB_FAILURE,
                     ApplicationLogActorKind.SYSTEM,
                     null,
-                    ApplicationLogAction.PREORDER_EXPIRED,
                     ApplicationLogResources.ORDER,
-                    id,
-                    "Expired PREORDER " + reference + ".");
-            log.info("Expired preorder {}", reference);
+                    null,
+                    "Preorder expiry job failed.",
+                    null,
+                    null,
+                    null,
+                    ErrorCode.INTERNAL,
+                    ex);
         }
     }
 }
