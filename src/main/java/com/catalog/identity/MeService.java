@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
@@ -25,6 +28,7 @@ public class MeService {
     private final PasswordEncoder passwordEncoder;
     private final SaleOrderRepository orders;
     private final ImageStorageService images;
+    private final ApplicationLogService applicationLogs;
 
     public MeService(
             AccountRepository accounts,
@@ -33,7 +37,8 @@ public class MeService {
             AccountViewService accountViewService,
             PasswordEncoder passwordEncoder,
             SaleOrderRepository orders,
-            ImageStorageService images) {
+            ImageStorageService images,
+            ApplicationLogService applicationLogs) {
         this.accounts = accounts;
         this.sessions = sessions;
         this.sessionService = sessionService;
@@ -41,6 +46,7 @@ public class MeService {
         this.passwordEncoder = passwordEncoder;
         this.orders = orders;
         this.images = images;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -56,6 +62,11 @@ public class MeService {
         }
         account.setFirstName(request.firstName().trim());
         account.setLastName(request.lastName().trim());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PROFILE_UPDATED,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Updated profile name.");
         return accountViewService.toMe(account);
     }
 
@@ -77,6 +88,11 @@ public class MeService {
             throw Errors.conflict(ErrorCode.GUEST_PREORDER_EMAIL, "Guest preorder uses this email.");
         }
         account.setEmail(email);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.EMAIL_CHANGED,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Changed account email.");
         return accountViewService.toMe(account);
     }
 
@@ -91,6 +107,11 @@ public class MeService {
         }
         account.setPasswordHash(passwordEncoder.encode(request.password()));
         sessionService.revokeAllExcept(account.getId(), SecurityHelper.requirePrincipal().sessionId());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PASSWORD_CHANGED,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Changed password.");
     }
 
     @Transactional
@@ -100,6 +121,11 @@ public class MeService {
         }
         Account account = loadAccount();
         account.setPhoto(images.uploadProfilePhoto(file));
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PHOTO_UPDATED,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Updated profile photo.");
         return new MeDto.PhotoResponse(images.publicUrl(account.getPhoto()));
     }
 
@@ -110,6 +136,11 @@ public class MeService {
         }
         Account account = loadAccount();
         account.setPhoto(null);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PHOTO_DELETED,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Deleted profile photo.");
     }
 
     @Transactional(readOnly = true)
@@ -145,6 +176,11 @@ public class MeService {
                 .filter(s -> s.getRevokedAt() == null)
                 .orElseThrow(Errors::notFound);
         session.setRevokedAt(java.time.Instant.now());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.SESSION_REVOKED,
+                ApplicationLogResources.SESSION,
+                session.getId(),
+                "Revoked a session.");
     }
 
     private Account loadAccount() {

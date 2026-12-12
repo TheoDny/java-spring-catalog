@@ -9,6 +9,9 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.catalog.Category;
 import com.catalog.catalog.CategoryRepository;
 import com.catalog.catalog.ProductRepository;
@@ -23,9 +26,13 @@ public class StaffCategoryService {
     private final CategoryRepository categories;
     private final ProductRepository products;
 
-    public StaffCategoryService(CategoryRepository categories, ProductRepository products) {
+    private final ApplicationLogService applicationLogs;
+
+    public StaffCategoryService(
+            CategoryRepository categories, ProductRepository products, ApplicationLogService applicationLogs) {
         this.categories = categories;
         this.products = products;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -67,7 +74,13 @@ public class StaffCategoryService {
         category.setName(request.name().trim());
         category.setSlug(uniqueSlug(request.name().trim(), null));
         category.setDescription(description);
-        return categoryJson(categories.save(category));
+        Category saved = categories.save(category);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.CATEGORY_CREATED,
+                ApplicationLogResources.CATEGORY,
+                saved.getId(),
+                "Created category " + saved.getName() + ".");
+        return categoryJson(saved);
     }
 
     @Transactional
@@ -87,6 +100,11 @@ public class StaffCategoryService {
         }
         category.setName(request.name().trim());
         category.setDescription(description);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.CATEGORY_UPDATED,
+                ApplicationLogResources.CATEGORY,
+                category.getId(),
+                "Updated category " + category.getName() + ".");
         return categoryJson(category);
     }
 
@@ -98,6 +116,11 @@ public class StaffCategoryService {
             throw Errors.conflict(ErrorCode.VAT_IN_USE, "Category in use.");
         }
         categories.delete(category);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.CATEGORY_DELETED,
+                ApplicationLogResources.CATEGORY,
+                categoryId,
+                "Deleted category " + category.getName() + ".");
     }
 
     /** Nested staff tree; `productCount` is assigned products on that node (leaves only in practice). */

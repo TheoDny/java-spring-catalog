@@ -6,6 +6,9 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.catalog.ProductRepository;
 import com.catalog.catalog.VatRate;
 import com.catalog.catalog.VatRateRepository;
@@ -19,9 +22,13 @@ public class StaffVatService {
     private final VatRateRepository vatRates;
     private final ProductRepository products;
 
-    public StaffVatService(VatRateRepository vatRates, ProductRepository products) {
+    private final ApplicationLogService applicationLogs;
+
+    public StaffVatService(
+            VatRateRepository vatRates, ProductRepository products, ApplicationLogService applicationLogs) {
         this.vatRates = vatRates;
         this.products = products;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -45,7 +52,13 @@ public class StaffVatService {
         rate.setName(request.name().trim());
         rate.setPercentage(request.percentage());
         rate.setActive(true);
-        return toItem(vatRates.save(rate));
+        VatRate saved = vatRates.save(rate);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.VAT_CREATED,
+                ApplicationLogResources.VAT_RATE,
+                saved.getId(),
+                "Created VAT rate " + saved.getName() + ".");
+        return toItem(saved);
     }
 
     @Transactional
@@ -60,6 +73,11 @@ public class StaffVatService {
             throw Errors.conflict(ErrorCode.EMAIL_TAKEN, "Name already used.");
         }
         rate.setName(request.name().trim());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.VAT_UPDATED,
+                ApplicationLogResources.VAT_RATE,
+                rate.getId(),
+                "Updated VAT rate " + rate.getName() + ".");
         return toItem(rate);
     }
 
@@ -68,6 +86,11 @@ public class StaffVatService {
         SecurityHelper.requireAdmin();
         VatRate rate = vatRates.findById(id).orElseThrow(Errors::notFound);
         rate.setActive(true);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.VAT_ACTIVATED,
+                ApplicationLogResources.VAT_RATE,
+                rate.getId(),
+                "Activated VAT rate " + rate.getName() + ".");
         return toItem(rate);
     }
 
@@ -76,6 +99,11 @@ public class StaffVatService {
         SecurityHelper.requireAdmin();
         VatRate rate = vatRates.findById(id).orElseThrow(Errors::notFound);
         rate.setActive(false);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.VAT_DEACTIVATED,
+                ApplicationLogResources.VAT_RATE,
+                rate.getId(),
+                "Deactivated VAT rate " + rate.getName() + ".");
         return toItem(rate);
     }
 
@@ -87,6 +115,11 @@ public class StaffVatService {
         }
         VatRate rate = vatRates.findById(id).orElseThrow(Errors::notFound);
         vatRates.delete(rate);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.VAT_DELETED,
+                ApplicationLogResources.VAT_RATE,
+                id,
+                "Deleted VAT rate " + rate.getName() + ".");
     }
 
     private StaffVatDto.VatItem toItem(VatRate rate) {

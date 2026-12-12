@@ -10,6 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.api.PageResponse;
 import com.catalog.common.api.Pagination;
@@ -46,6 +49,7 @@ public class StaffOrderService {
     private final MailService mail;
     private final MailTemplates mailTemplates;
     private final AppProperties properties;
+    private final ApplicationLogService applicationLogs;
 
     public StaffOrderService(
             SaleOrderRepository orders,
@@ -57,7 +61,8 @@ public class StaffOrderService {
             OrderCancellationService cancellation,
             MailService mail,
             MailTemplates mailTemplates,
-            AppProperties properties) {
+            AppProperties properties,
+            ApplicationLogService applicationLogs) {
         this.orders = orders;
         this.accounts = accounts;
         this.views = views;
@@ -68,6 +73,7 @@ public class StaffOrderService {
         this.mail = mail;
         this.mailTemplates = mailTemplates;
         this.properties = properties;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -127,6 +133,11 @@ public class StaffOrderService {
                 EmailKind.ORDER_DELIVERED,
                 mailTemplates.orderDelivered(order.getReference(), properties.publicBaseUrl()),
                 order.getReference());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ORDER_MARKED_DELIVERED,
+                ApplicationLogResources.ORDER,
+                order.getId(),
+                "Marked order " + order.getReference() + " delivered.");
         return views.staffDetail(order, actor);
     }
 
@@ -140,6 +151,11 @@ public class StaffOrderService {
         SaleOrder order = orders.findFetchedById(orderId).orElseThrow(Errors::notFound);
         requireStatus(order, SaleOrderStatus.PLACED);
         customerOrders.cancelPlaced(order, actor, request.motive());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ORDER_CANCELLED,
+                ApplicationLogResources.ORDER,
+                order.getId(),
+                "Cancelled paid order " + order.getReference() + ".");
         return views.staffDetail(order, actor);
     }
 
@@ -153,7 +169,14 @@ public class StaffOrderService {
         if (order.getStatus() != SaleOrderStatus.PREORDER) {
             throw Errors.conflict(ErrorCode.CANCEL_NOT_ALLOWED, "Not a preorder.");
         }
+        UUID deletedId = order.getId();
+        String reference = order.getReference();
         cancellation.hardDeletePreorder(order);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ORDER_CANCELLED,
+                ApplicationLogResources.ORDER,
+                deletedId,
+                "Cancelled PREORDER " + reference + ".");
         return Map.of("deleted", true);
     }
 
@@ -193,6 +216,16 @@ public class StaffOrderService {
                     mailTemplates.orderShipped(order.getReference(), properties.publicBaseUrl()),
                     order.getReference());
         }
+        ApplicationLogAction action = to == SaleOrderStatus.PREPARING
+                ? ApplicationLogAction.ORDER_PREPARATION_STARTED
+                : ApplicationLogAction.ORDER_DISPATCHED;
+        applicationLogs.recordCurrentActorAudit(
+                action,
+                ApplicationLogResources.ORDER,
+                order.getId(),
+                to == SaleOrderStatus.PREPARING
+                        ? "Started preparation for " + order.getReference() + "."
+                        : "Dispatched order " + order.getReference() + ".");
         return views.staffDetail(order, actor);
     }
 

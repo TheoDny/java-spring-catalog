@@ -18,6 +18,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.catalog.Category;
 import com.catalog.catalog.CategoryRepository;
 import com.catalog.catalog.Product;
@@ -57,6 +60,7 @@ public class StaffProductService {
     private final ImageStorageService images;
     private final ProductSupplierRepository productSuppliers;
     private final SupplierRepository suppliers;
+    private final ApplicationLogService applicationLogs;
 
     public StaffProductService(
             ProductRepository products,
@@ -65,7 +69,8 @@ public class StaffProductService {
             CategoryRepository categories,
             ImageStorageService images,
             ProductSupplierRepository productSuppliers,
-            SupplierRepository suppliers) {
+            SupplierRepository suppliers,
+            ApplicationLogService applicationLogs) {
         this.products = products;
         this.productImages = productImages;
         this.vatRates = vatRates;
@@ -73,6 +78,7 @@ public class StaffProductService {
         this.images = images;
         this.productSuppliers = productSuppliers;
         this.suppliers = suppliers;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -117,7 +123,13 @@ public class StaffProductService {
         product.setDescriptionPlain(plainText(html));
         product.setPublished(false);
         product.setStockQuantity(0);
-        return detail(products.save(product));
+        Product saved = products.save(product);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_CREATED,
+                ApplicationLogResources.PRODUCT,
+                saved.getId(),
+                "Created product " + saved.getSku() + ".");
+        return detail(saved);
     }
 
     @Transactional
@@ -150,6 +162,11 @@ public class StaffProductService {
             product.setDescriptionHtml(html);
             product.setDescriptionPlain(plainText(html));
         }
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_UPDATED,
+                ApplicationLogResources.PRODUCT,
+                product.getId(),
+                "Updated product " + product.getSku() + ".");
         return detail(product);
     }
 
@@ -167,6 +184,11 @@ public class StaffProductService {
             product.setPublishedAt(Instant.now());
         }
         product.setPublished(true);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_PUBLISHED,
+                ApplicationLogResources.PRODUCT,
+                product.getId(),
+                "Published product " + product.getSku() + ".");
         return detail(product);
     }
 
@@ -178,6 +200,11 @@ public class StaffProductService {
             throw Errors.conflict(ErrorCode.VERSION_CONFLICT, "Stale version.");
         }
         product.setPublished(false);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_UNPUBLISHED,
+                ApplicationLogResources.PRODUCT,
+                product.getId(),
+                "Unpublished product " + product.getSku() + ".");
         return detail(product);
     }
 
@@ -195,6 +222,11 @@ public class StaffProductService {
         short order = (short) productImages.countByProductId(productId);
         image.setSortOrder(order);
         productImages.save(image);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_IMAGE_ADDED,
+                ApplicationLogResources.PRODUCT,
+                productId,
+                "Added product image.");
         return Map.of(
                 "id", image.getId(),
                 "url", images.publicUrl(media),
@@ -231,6 +263,11 @@ public class StaffProductService {
         }
         Map<String, Object> body = new HashMap<>();
         body.put("images", out);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_IMAGES_REORDERED,
+                ApplicationLogResources.PRODUCT,
+                productId,
+                "Reordered product images.");
         return body;
     }
 
@@ -245,6 +282,11 @@ public class StaffProductService {
         for (int i = 0; i < remaining.size(); i++) {
             remaining.get(i).setSortOrder((short) i);
         }
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_IMAGE_DELETED,
+                ApplicationLogResources.PRODUCT,
+                productId,
+                "Deleted product image.");
     }
 
     @Transactional
@@ -259,6 +301,11 @@ public class StaffProductService {
         ProductSupplier link = new ProductSupplier();
         link.setId(id);
         productSuppliers.save(link);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_SUPPLIER_LINKED,
+                ApplicationLogResources.PRODUCT,
+                productId,
+                "Linked supplier to product.");
     }
 
     @Transactional
@@ -268,6 +315,11 @@ public class StaffProductService {
             throw Errors.notFound();
         }
         productSuppliers.deleteById(new ProductSupplierId(productId, supplierId));
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.PRODUCT_SUPPLIER_UNLINKED,
+                ApplicationLogResources.PRODUCT,
+                productId,
+                "Unlinked supplier from product.");
     }
 
     public void rejectSkuInBody(String sku) {
