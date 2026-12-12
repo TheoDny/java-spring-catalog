@@ -6,7 +6,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogActorKind;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.common.ReferenceSequences;
+import com.catalog.common.SecurityHelper;
+import com.catalog.identity.CatalogPrincipal;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
 import com.catalog.config.AppProperties;
@@ -27,6 +33,7 @@ public class OrderPaymentService {
     private final MailTemplates mailTemplates;
     private final AppProperties properties;
     private final ReferenceSequences references;
+    private final ApplicationLogService applicationLogs;
 
     public OrderPaymentService(
             SaleOrderRepository orders,
@@ -37,7 +44,8 @@ public class OrderPaymentService {
             MailService mail,
             MailTemplates mailTemplates,
             AppProperties properties,
-            ReferenceSequences references) {
+            ReferenceSequences references,
+            ApplicationLogService applicationLogs) {
         this.orders = orders;
         this.deliveries = deliveries;
         this.orderWriter = orderWriter;
@@ -47,6 +55,7 @@ public class OrderPaymentService {
         this.mailTemplates = mailTemplates;
         this.properties = properties;
         this.references = references;
+        this.applicationLogs = applicationLogs;
     }
 
     public record PaidOrder(SaleOrder order, String accessToken) {
@@ -97,6 +106,24 @@ public class OrderPaymentService {
                 EmailKind.ORDER_PLACED,
                 mailTemplates.orderPlaced(order.getReference(), accessUrl),
                 order.getReference());
+        CatalogPrincipal principal = SecurityHelper.optionalPrincipal();
+        if (principal != null) {
+            applicationLogs.recordAudit(
+                    ApplicationLogActorKind.ACCOUNT,
+                    principal.accountId(),
+                    ApplicationLogAction.ORDER_PAID,
+                    ApplicationLogResources.ORDER,
+                    order.getId(),
+                    "Paid order " + order.getReference() + ".");
+        } else {
+            applicationLogs.recordAudit(
+                    ApplicationLogActorKind.GUEST,
+                    null,
+                    ApplicationLogAction.ORDER_PAID,
+                    ApplicationLogResources.ORDER,
+                    order.getId(),
+                    "Paid order " + order.getReference() + ".");
+        }
         return new PaidOrder(order, accessSecret);
     }
 }

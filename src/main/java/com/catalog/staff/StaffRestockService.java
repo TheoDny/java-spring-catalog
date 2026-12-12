@@ -15,6 +15,9 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.catalog.Product;
 import com.catalog.catalog.ProductRepository;
 import com.catalog.common.ReferenceSequences;
@@ -49,6 +52,7 @@ public class StaffRestockService {
     private final AccountRepository accounts;
     private final ReferenceSequences references;
     private final StockService stock;
+    private final ApplicationLogService applicationLogs;
 
     public StaffRestockService(
             RestockOrderRepository restocks,
@@ -57,7 +61,8 @@ public class StaffRestockService {
             ProductSupplierRepository productSuppliers,
             AccountRepository accounts,
             ReferenceSequences references,
-            StockService stock) {
+            StockService stock,
+            ApplicationLogService applicationLogs) {
         this.restocks = restocks;
         this.suppliers = suppliers;
         this.products = products;
@@ -65,6 +70,7 @@ public class StaffRestockService {
         this.accounts = accounts;
         this.references = references;
         this.stock = stock;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -101,7 +107,13 @@ public class StaffRestockService {
         order.setSupplierName(supplier.getName());
         order.setStatus(RestockStatus.DRAFT);
         order.setCreatedBy(creator);
-        return written(restocks.save(order));
+        RestockOrder saved = restocks.save(order);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.RESTOCK_CREATED,
+                ApplicationLogResources.RESTOCK,
+                saved.getId(),
+                "Created restock " + saved.getReference() + ".");
+        return written(saved);
     }
 
     @Transactional
@@ -136,6 +148,11 @@ public class StaffRestockService {
             }
             order.getLines().add(entity);
         }
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.RESTOCK_UPDATED,
+                ApplicationLogResources.RESTOCK,
+                order.getId(),
+                "Updated restock " + order.getReference() + ".");
         return written(order);
     }
 
@@ -145,6 +162,11 @@ public class StaffRestockService {
         RestockOrder order = restock(restockId);
         requireDraft(order);
         restocks.delete(order);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.RESTOCK_DELETED,
+                ApplicationLogResources.RESTOCK,
+                restockId,
+                "Deleted restock " + order.getReference() + ".");
     }
 
     @Transactional
@@ -159,6 +181,11 @@ public class StaffRestockService {
         order.setStatus(RestockStatus.SENT);
         order.setSentBy(sender);
         order.setSentAt(Instant.now());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.RESTOCK_SENT,
+                ApplicationLogResources.RESTOCK,
+                order.getId(),
+                "Sent restock " + order.getReference() + ".");
         return written(order);
     }
 
@@ -201,6 +228,11 @@ public class StaffRestockService {
         }
         order.setDecidedBy(actor);
         order.setDecidedAt(Instant.now());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.RESTOCK_DECISION,
+                ApplicationLogResources.RESTOCK,
+                order.getId(),
+                "Recorded restock decision " + order.getStatus().name() + " for " + order.getReference() + ".");
         return written(order);
     }
 

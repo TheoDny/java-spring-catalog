@@ -8,6 +8,9 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
@@ -23,11 +26,17 @@ public class AccountService {
     private final AddressRepository addresses;
     private final AccountRepository accounts;
     private final SaleOrderRepository orders;
+    private final ApplicationLogService applicationLogs;
 
-    public AccountService(AddressRepository addresses, AccountRepository accounts, SaleOrderRepository orders) {
+    public AccountService(
+            AddressRepository addresses,
+            AccountRepository accounts,
+            SaleOrderRepository orders,
+            ApplicationLogService applicationLogs) {
         this.addresses = addresses;
         this.accounts = accounts;
         this.orders = orders;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -72,7 +81,13 @@ public class AccountService {
             clearDefault(account.getId());
             addresses.flush();
         }
-        return addressJson(addresses.save(address));
+        Address saved = addresses.save(address);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ADDRESS_CREATED,
+                ApplicationLogResources.ADDRESS,
+                saved.getId(),
+                "Created address.");
+        return addressJson(saved);
     }
 
     @Transactional
@@ -85,6 +100,11 @@ public class AccountService {
         }
         validatePatch(request);
         applyPatch(address, request);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ADDRESS_UPDATED,
+                ApplicationLogResources.ADDRESS,
+                address.getId(),
+                "Updated address.");
         return addressJson(address);
     }
 
@@ -100,6 +120,11 @@ public class AccountService {
             throw Errors.conflict(ErrorCode.LAST_ADDRESS, "Cannot delete last address.");
         }
         addresses.delete(address);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ADDRESS_DELETED,
+                ApplicationLogResources.ADDRESS,
+                addressId,
+                "Deleted address.");
     }
 
     @Transactional
@@ -110,6 +135,11 @@ public class AccountService {
         clearDefault(accountId);
         addresses.flush();
         address.setDefaultAddress(true);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ADDRESS_SET_DEFAULT,
+                ApplicationLogResources.ADDRESS,
+                address.getId(),
+                "Set default address.");
         return addressJson(address);
     }
 

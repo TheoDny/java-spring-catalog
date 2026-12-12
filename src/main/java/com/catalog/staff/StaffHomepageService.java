@@ -14,6 +14,9 @@ import org.springframework.web.multipart.MultipartFile;
 
 import jakarta.persistence.EntityManager;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.catalog.Product;
 import com.catalog.catalog.ProductRepository;
 import com.catalog.common.SecurityHelper;
@@ -44,6 +47,7 @@ public class StaffHomepageService {
     private final ProductRepository products;
     private final ImageStorageService images;
     private final EntityManager entityManager;
+    private final ApplicationLogService applicationLogs;
 
     public StaffHomepageService(
             HomepageSettingsRepository settings,
@@ -51,13 +55,15 @@ public class StaffHomepageService {
             HomepageSelectionRepository selections,
             ProductRepository products,
             ImageStorageService images,
-            EntityManager entityManager) {
+            EntityManager entityManager,
+            ApplicationLogService applicationLogs) {
         this.settings = settings;
         this.carousel = carousel;
         this.selections = selections;
         this.products = products;
         this.images = images;
         this.entityManager = entityManager;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -81,6 +87,11 @@ public class StaffHomepageService {
             applyHero(row, request.hero());
         }
         settings.save(row);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.HOMEPAGE_UPDATED,
+                ApplicationLogResources.HOMEPAGE,
+                null,
+                "Updated homepage settings.");
         return snapshot();
     }
 
@@ -101,6 +112,11 @@ public class StaffHomepageService {
         item.setCtaLabel(clip(ctaLabel, CTA_MAX, "Button label"));
         item.setSortOrder((short) carousel.count());
         carousel.save(item);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.HOMEPAGE_CAROUSEL_ADDED,
+                ApplicationLogResources.HOMEPAGE,
+                item.getId(),
+                "Added homepage carousel item.");
         return carouselItem(item);
     }
 
@@ -121,6 +137,11 @@ public class StaffHomepageService {
         if (request.ctaLabel() != null) {
             item.setCtaLabel(clip(request.ctaLabel(), CTA_MAX, "Button label"));
         }
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.HOMEPAGE_CAROUSEL_UPDATED,
+                ApplicationLogResources.HOMEPAGE,
+                item.getId(),
+                "Updated homepage carousel item.");
         return carouselItem(item);
     }
 
@@ -133,6 +154,11 @@ public class StaffHomepageService {
         for (int i = 0; i < remaining.size(); i++) {
             remaining.get(i).setSortOrder((short) i);
         }
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.HOMEPAGE_CAROUSEL_DELETED,
+                ApplicationLogResources.HOMEPAGE,
+                itemId,
+                "Deleted homepage carousel item.");
     }
 
     @Transactional
@@ -153,6 +179,11 @@ public class StaffHomepageService {
         for (UUID id : request.itemIds()) {
             byId.get(id).setSortOrder(order++);
         }
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.HOMEPAGE_CAROUSEL_REORDERED,
+                ApplicationLogResources.HOMEPAGE,
+                null,
+                "Reordered homepage carousel.");
         return snapshot();
     }
 
@@ -177,6 +208,11 @@ public class StaffHomepageService {
             item.setProduct(product);
             selections.save(item);
         }
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.HOMEPAGE_SELECTIONS_UPDATED,
+                ApplicationLogResources.HOMEPAGE,
+                null,
+                "Updated homepage selections.");
         return snapshot();
     }
 

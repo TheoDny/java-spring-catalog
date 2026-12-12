@@ -10,6 +10,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
@@ -36,6 +39,7 @@ public class StaffInvitationService {
     private final MailService mail;
     private final MailTemplates mailTemplates;
     private final AppProperties properties;
+    private final ApplicationLogService applicationLogs;
 
     public StaffInvitationService(
             InvitationRepository invitations,
@@ -43,13 +47,15 @@ public class StaffInvitationService {
             TokenHasher tokenHasher,
             MailService mail,
             MailTemplates mailTemplates,
-            AppProperties properties) {
+            AppProperties properties,
+            ApplicationLogService applicationLogs) {
         this.invitations = invitations;
         this.accounts = accounts;
         this.tokenHasher = tokenHasher;
         this.mail = mail;
         this.mailTemplates = mailTemplates;
         this.properties = properties;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -92,6 +98,11 @@ public class StaffInvitationService {
                 EmailKind.INVITATION,
                 mailTemplates.invitation(link, invitation.getRole().name()),
                 null);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.INVITATION_CREATED,
+                ApplicationLogResources.INVITATION,
+                invitation.getId(),
+                "Created staff invitation.");
         return item(invitation);
     }
 
@@ -114,6 +125,11 @@ public class StaffInvitationService {
         invitations.save(next);
         String link = properties.publicBaseUrl() + "/auth/invitation/" + secret;
         mail.send(next.getEmail(), EmailKind.INVITATION, mailTemplates.invitation(link, next.getRole().name()), null);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.INVITATION_RESENT,
+                ApplicationLogResources.INVITATION,
+                next.getId(),
+                "Resent staff invitation.");
         return item(next);
     }
 

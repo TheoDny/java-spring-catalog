@@ -249,6 +249,7 @@ All paths are relative to `/api/v1`.
 | `POST` | `/staff/orders/{orderId}/mark-delivered` | Employee+ |
 | `POST` | `/staff/orders/{orderId}/cancel` | Employee+ |
 | `POST` | `/staff/preorders/{orderId}/cancel` | Admin |
+| `GET` | `/staff/logs` | Manager+ |
 | `GET` | `/staff/invitations` | Manager+ |
 | `POST` | `/staff/invitations` | Manager+ |
 | `POST` | `/staff/invitations/{invitationId}/resend` | Manager+ |
@@ -3167,6 +3168,69 @@ Motive is required for confirmation and is **not stored** after hard delete (§1
 ---
 
 ## Invitations, roles, VAT
+
+### `GET /api/v1/staff/logs`
+
+| | |
+| --- | --- |
+| Auth | Manager+ |
+| Content-Type | none |
+
+Append-only application log. Page size **50**, newest first. AUDIT rows omit
+`stackTrace`. ERROR rows include `stackTrace` (truncated at 8000 characters).
+Query string is stripped from `httpPath`. No write routes.
+
+#### Query
+
+| Name | Required | Rule |
+| --- | --- | --- |
+| `kind` | no | `AUDIT` \| `ERROR` |
+| `action` | no | Application log action name (`VAT_CREATED`, `LOGIN`, `HTTP_UNHANDLED`, …) |
+| `resourceType` | no | Exact resource type (`PRODUCT`, `ORDER`, `ACCOUNT`, …) |
+| `from` | no | Inclusive date |
+| `to` | no | Inclusive date |
+| `q` | no | Actor email contains (case-insensitive) |
+| `page` | no | 1-based |
+
+#### Request body
+
+None.
+
+#### Response `200 OK`
+
+```json
+{
+  "page": 1,
+  "pageCount": 1,
+  "totalItems": 2,
+  "items": [
+    {
+      "id": "018f…",
+      "createdAt": "2026-12-13T00:00:00Z",
+      "kind": "AUDIT",
+      "actorKind": "ACCOUNT",
+      "actorAccountId": "018f…",
+      "actorEmail": "manager@localhost.com",
+      "action": "VAT_CREATED",
+      "resourceType": "VAT_RATE",
+      "resourceId": "018f…",
+      "summary": "Created VAT rate Reduced.",
+      "httpMethod": null,
+      "httpPath": null,
+      "httpStatus": null,
+      "errorCode": null
+    }
+  ]
+}
+```
+
+#### Errors
+
+| HTTP | Code | When |
+| --- | --- | --- |
+| `400` | `VALIDATION` | Unknown `kind` or `action` |
+
+---
 
 ### `GET /api/v1/staff/invitations`
 
