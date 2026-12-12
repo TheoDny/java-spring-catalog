@@ -13,6 +13,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.catalog.cart.CartDto;
 import com.catalog.cart.CartService;
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.api.PageResponse;
 import com.catalog.common.api.Pagination;
@@ -49,6 +52,7 @@ public class CustomerOrderService {
     private final MailTemplates mailTemplates;
     private final AppProperties properties;
     private final OrderWriter orderWriter;
+    private final ApplicationLogService applicationLogs;
 
     public CustomerOrderService(
             SaleOrderRepository orders,
@@ -62,7 +66,8 @@ public class CustomerOrderService {
             MailService mail,
             MailTemplates mailTemplates,
             AppProperties properties,
-            OrderWriter orderWriter) {
+            OrderWriter orderWriter,
+            ApplicationLogService applicationLogs) {
         this.orders = orders;
         this.accounts = accounts;
         this.views = views;
@@ -75,6 +80,7 @@ public class CustomerOrderService {
         this.mailTemplates = mailTemplates;
         this.properties = properties;
         this.orderWriter = orderWriter;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -118,6 +124,11 @@ public class CustomerOrderService {
         SecurityHelper.requireCustomer();
         Account account = accounts.findById(SecurityHelper.requirePrincipal().accountId()).orElseThrow(Errors::notFound);
         SaleOrder order = orders.findCustomerOrder(orderId, account.getId()).orElseThrow(Errors::notFound);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ORDER_CANCELLED,
+                ApplicationLogResources.ORDER,
+                order.getId(),
+                "Cancelled order " + order.getReference() + ".");
         if (order.getStatus() == SaleOrderStatus.PREORDER) {
             cancellation.restoreCartFromOrder(account, order);
             cancellation.hardDeletePreorder(order);

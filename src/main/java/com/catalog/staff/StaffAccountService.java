@@ -7,6 +7,9 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.error.ErrorCode;
 import com.catalog.common.error.Errors;
@@ -19,8 +22,11 @@ public class StaffAccountService {
 
     private final AccountRepository accounts;
 
-    public StaffAccountService(AccountRepository accounts) {
+    private final ApplicationLogService applicationLogs;
+
+    public StaffAccountService(AccountRepository accounts, ApplicationLogService applicationLogs) {
         this.accounts = accounts;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -48,6 +54,11 @@ public class StaffAccountService {
             throw Errors.conflict(ErrorCode.VERSION_CONFLICT, "Stale version.");
         }
         account.setRole(request.role());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.ACCOUNT_ROLE_CHANGED,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Changed staff role to " + request.role().name() + ".");
         return row(account);
     }
 

@@ -10,6 +10,9 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.common.SecurityHelper;
 import com.catalog.common.api.PageResponse;
 import com.catalog.common.api.Pagination;
@@ -30,10 +33,17 @@ public class StaffSupplierService {
     private final ProductSupplierRepository links;
     private final ProductRepository products;
 
-    public StaffSupplierService(SupplierRepository suppliers, ProductSupplierRepository links, ProductRepository products) {
+    private final ApplicationLogService applicationLogs;
+
+    public StaffSupplierService(
+            SupplierRepository suppliers,
+            ProductSupplierRepository links,
+            ProductRepository products,
+            ApplicationLogService applicationLogs) {
         this.suppliers = suppliers;
         this.links = links;
         this.products = products;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +83,13 @@ public class StaffSupplierService {
         Supplier supplier = new Supplier();
         supplier.setName(request.name().trim());
         supplier.setDescription(request.description().trim());
-        return detail(suppliers.save(supplier));
+        Supplier saved = suppliers.save(supplier);
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.SUPPLIER_CREATED,
+                ApplicationLogResources.SUPPLIER,
+                saved.getId(),
+                "Created supplier " + saved.getName() + ".");
+        return detail(saved);
     }
 
     @Transactional
@@ -88,6 +104,11 @@ public class StaffSupplierService {
         }
         supplier.setName(request.name().trim());
         supplier.setDescription(request.description().trim());
+        applicationLogs.recordCurrentActorAudit(
+                ApplicationLogAction.SUPPLIER_UPDATED,
+                ApplicationLogResources.SUPPLIER,
+                supplier.getId(),
+                "Updated supplier " + supplier.getName() + ".");
         return detail(supplier);
     }
 

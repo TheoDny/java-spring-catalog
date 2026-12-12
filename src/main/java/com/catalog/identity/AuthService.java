@@ -12,6 +12,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogActorKind;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.cart.CartDto;
 import com.catalog.cart.CartService;
 import com.catalog.common.SlidingWindowRateLimiter;
@@ -49,6 +53,7 @@ public class AuthService {
     private final AppProperties properties;
     private final ImageStorageService images;
     private final SlidingWindowRateLimiter rateLimiter;
+    private final ApplicationLogService applicationLogs;
 
     public AuthService(
             AccountRepository accounts,
@@ -64,7 +69,8 @@ public class AuthService {
             MailTemplates mailTemplates,
             AppProperties properties,
             ImageStorageService images,
-            SlidingWindowRateLimiter rateLimiter) {
+            SlidingWindowRateLimiter rateLimiter,
+            ApplicationLogService applicationLogs) {
         this.accounts = accounts;
         this.passwordEncoder = passwordEncoder;
         this.sessionService = sessionService;
@@ -79,6 +85,7 @@ public class AuthService {
         this.properties = properties;
         this.images = images;
         this.rateLimiter = rateLimiter;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional
@@ -96,6 +103,13 @@ public class AuthService {
         account.setLastName(request.lastName().trim());
         account.setRole(AccountRole.CUSTOMER);
         accounts.save(account);
+        applicationLogs.recordAudit(
+                ApplicationLogActorKind.ACCOUNT,
+                account.getId(),
+                ApplicationLogAction.REGISTER,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Registered customer account.");
 
         UUID transferred = orders.findGuestPreorderByEmail(email).map(preorder -> {
             preorder.setCustomer(account);
@@ -116,10 +130,35 @@ public class AuthService {
     @Transactional
     public AuthDto.LoginResponse login(AuthDto.LoginRequest request, HttpServletRequest http, HttpServletResponse response) {
         String email = normalizeEmail(request.email());
-        Account account = accounts.findByEmailIgnoreCase(email)
-                .filter(a -> passwordEncoder.matches(request.password(), a.getPasswordHash()))
-                .orElseThrow(() -> Errors.of(HttpStatus.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS, "Invalid credentials."));
+        Account account = accounts.findByEmailIgnoreCase(email).orElse(null);
+        if (account == null || !passwordEncoder.matches(request.password(), account.getPasswordHash())) {
+            if (account != null) {
+                applicationLogs.recordAuditIsolated(
+                        ApplicationLogActorKind.ACCOUNT,
+                        account.getId(),
+                        ApplicationLogAction.LOGIN_FAILED,
+                        ApplicationLogResources.ACCOUNT,
+                        account.getId(),
+                        "Login failed.");
+            } else {
+                applicationLogs.recordAuditIsolated(
+                        ApplicationLogActorKind.GUEST,
+                        null,
+                        ApplicationLogAction.LOGIN_FAILED,
+                        ApplicationLogResources.ACCOUNT,
+                        null,
+                        "Login failed.");
+            }
+            throw Errors.of(HttpStatus.UNAUTHORIZED, ErrorCode.INVALID_CREDENTIALS, "Invalid credentials.");
+        }
         sessionService.create(account, http, response);
+        applicationLogs.recordAudit(
+                ApplicationLogActorKind.ACCOUNT,
+                account.getId(),
+                ApplicationLogAction.LOGIN,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Logged in.");
         List<CartDto.CartAdjustment> adjustments = new ArrayList<>();
         CartDto.CartResponse cart = cartService.getOrCreate(account.getId());
         if (request.guestCart() != null && !request.guestCart().isEmpty()) {
@@ -135,6 +174,13 @@ public class AuthService {
         Session session = secret == null ? null : sessionService.loadValid(secret);
         if (session != null) {
             sessionService.revoke(session);
+            applicationLogs.recordAudit(
+                    ApplicationLogActorKind.ACCOUNT,
+                    session.getAccount().getId(),
+                    ApplicationLogAction.LOGOUT,
+                    ApplicationLogResources.SESSION,
+                    session.getId(),
+                    "Logged out.");
         }
         sessionService.clearCookie(response);
     }
@@ -172,6 +218,13 @@ public class AuthService {
         account.setPasswordHash(passwordEncoder.encode(request.password()));
         token.setUsedAt(Instant.now());
         sessionService.revokeAll(account.getId());
+        applicationLogs.recordAudit(
+                ApplicationLogActorKind.ACCOUNT,
+                account.getId(),
+                ApplicationLogAction.PASSWORD_RESET_CONFIRMED,
+                ApplicationLogResources.ACCOUNT,
+                account.getId(),
+                "Password reset confirmed.");
     }
 
     @Transactional(readOnly = true)
@@ -208,6 +261,13 @@ public class AuthService {
         accounts.save(account);
         invitation.setStatus(InvitationStatus.ACCEPTED);
         invitation.setAcceptedAt(Instant.now());
+        applicationLogs.recordAudit(
+                ApplicationLogActorKind.ACCOUNT,
+                account.getId(),
+                ApplicationLogAction.INVITATION_ACCEPTED,
+                ApplicationLogResources.INVITATION,
+                invitation.getId(),
+                "Accepted staff invitation.");
         sessionService.create(account, http, response);
         return new AuthDto.AcceptInvitationResponse(accountViewService.toMe(account));
     }

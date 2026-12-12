@@ -1268,6 +1268,29 @@ The list:
 Movement entries cannot be edited or deleted.
 Product rows and links may open the registry with that product preselected.
 
+### 16.6 Application logs
+
+Manager+ may open `/staff/logs` to inspect an append-only application log.
+Employee does not see the navigation item; opening the URL is refused.
+
+Each row is either:
+
+- **AUDIT** — a successful business mutation recorded in the same transaction as
+  the action (who did what to which resource). Stock quantity changes stay in
+  the movement registry (§16.5) and are not duplicated here. Cart edits, GET
+  requests, checkout preview, and opening the logs screen are not recorded.
+  Failed login is recorded without storing an unknown email.
+- **ERROR** — an unhandled HTTP 5xx or a scheduled preorder-expiry job failure,
+  including a truncated stack trace. Validation and other 4xx responses are not
+  ERROR rows. HTTP access logs are not stored.
+
+Actors are `ACCOUNT`, `GUEST`, or `SYSTEM`. Guest access tokens, session
+cookies, passwords, and mail bodies are never stored.
+
+The list is newest first, paginated at 50 entries, and may be filtered by kind,
+action, resource type, actor email, and date range. Rows cannot be edited or
+deleted. There is no purge.
+
 ---
 
 ## 17. Restock workflow

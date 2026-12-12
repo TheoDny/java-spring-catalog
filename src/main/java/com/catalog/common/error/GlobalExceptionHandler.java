@@ -14,10 +14,24 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogActorKind;
+import com.catalog.audit.ApplicationLogService;
+import com.catalog.common.SecurityHelper;
+import com.catalog.identity.CatalogPrincipal;
+
+import jakarta.servlet.http.HttpServletRequest;
+
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    private final ApplicationLogService applicationLogs;
+
+    public GlobalExceptionHandler(ApplicationLogService applicationLogs) {
+        this.applicationLogs = applicationLogs;
+    }
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<ErrorBody> handleApi(ApiException ex) {
@@ -53,8 +67,23 @@ public class GlobalExceptionHandler {
      * Unhandled failures must not fall through to `/error` (authenticated → SPA sees 401).
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorBody> handleUnexpected(Exception ex) {
+    public ResponseEntity<ErrorBody> handleUnexpected(Exception ex, HttpServletRequest request) {
         log.error("Unhandled server error", ex);
+        CatalogPrincipal principal = SecurityHelper.optionalPrincipal();
+        ApplicationLogActorKind actorKind =
+                principal == null ? ApplicationLogActorKind.GUEST : ApplicationLogActorKind.ACCOUNT;
+        applicationLogs.recordError(
+                ApplicationLogAction.HTTP_UNHANDLED,
+                actorKind,
+                principal == null ? null : principal.accountId(),
+                null,
+                null,
+                "Unhandled server error.",
+                request.getMethod(),
+                request.getRequestURI(),
+                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                ErrorCode.INTERNAL,
+                ex);
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(ErrorBody.of(ErrorCode.INTERNAL, "Unexpected error.", Map.of()));
     }

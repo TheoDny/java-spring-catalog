@@ -13,6 +13,10 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.catalog.audit.ApplicationLogAction;
+import com.catalog.audit.ApplicationLogActorKind;
+import com.catalog.audit.ApplicationLogResources;
+import com.catalog.audit.ApplicationLogService;
 import com.catalog.account.Address;
 import com.catalog.account.AddressRepository;
 import com.catalog.cart.CartDto;
@@ -58,6 +62,7 @@ public class CheckoutService {
     private final MailTemplates mailTemplates;
     private final AppProperties properties;
     private final SlidingWindowRateLimiter rateLimiter;
+    private final ApplicationLogService applicationLogs;
 
     public CheckoutService(
             CheckoutLineBuilder lineBuilder,
@@ -72,7 +77,8 @@ public class CheckoutService {
             MailService mail,
             MailTemplates mailTemplates,
             AppProperties properties,
-            SlidingWindowRateLimiter rateLimiter) {
+            SlidingWindowRateLimiter rateLimiter,
+            ApplicationLogService applicationLogs) {
         this.lineBuilder = lineBuilder;
         this.addresses = addresses;
         this.accounts = accounts;
@@ -86,6 +92,7 @@ public class CheckoutService {
         this.mailTemplates = mailTemplates;
         this.properties = properties;
         this.rateLimiter = rateLimiter;
+        this.applicationLogs = applicationLogs;
     }
 
     @Transactional(readOnly = true)
@@ -157,6 +164,23 @@ public class CheckoutService {
         }
 
         sendPreorderCreatedMail(order, unpaidSecret);
+        if (resolved.customer() != null) {
+            applicationLogs.recordAudit(
+                    ApplicationLogActorKind.ACCOUNT,
+                    resolved.customer().getId(),
+                    ApplicationLogAction.PREORDER_CREATED,
+                    ApplicationLogResources.ORDER,
+                    order.getId(),
+                    "Created PREORDER " + order.getReference() + ".");
+        } else {
+            applicationLogs.recordAudit(
+                    ApplicationLogActorKind.GUEST,
+                    null,
+                    ApplicationLogAction.PREORDER_CREATED,
+                    ApplicationLogResources.ORDER,
+                    order.getId(),
+                    "Created PREORDER " + order.getReference() + ".");
+        }
 
         Map<String, Object> body = orderViews.shopperDetail(order, resolved.customer(), true);
         return new CheckoutDto.PreorderResponse(body, unpaidSecret);
