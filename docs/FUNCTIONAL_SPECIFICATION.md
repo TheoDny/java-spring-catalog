@@ -11,7 +11,7 @@ The application is not intended for production commerce.
 
 The user interface language is **English**.
 
-Related implementation documents: [REST API routes](routes.md), [schema](schema.sql), [git workflow](git-workflow.md).
+Related implementation documents: [REST API routes](routes.md), [Flyway migrations](../src/main/resources/db/migration/), [git workflow](git-workflow.md).
 
 ---
 
@@ -64,7 +64,7 @@ The application does not reproduce the reference store's branding, content, comm
 - Product publication and removal from the storefront
 - Stock movement history
 - Staff invitations and permitted role changes
-- Simulated transactional emails
+- Simulated transactional emails (HTML with a plaintext alternative)
 
 ### 1.5 Out of scope
 
@@ -229,6 +229,7 @@ An invitation contains an email and target role.
 - Resending creates a new link and immediately invalidates the previous link.
 - An invitation is refused when its email already belongs to any account.
 - Only one pending invitation may exist for the same email.
+- If invitation email delivery fails, creation or resending is rolled back; a failed resend leaves the previous invitation pending.
 
 An email used only by Guest sale orders is still eligible for a staff invitation.
 After acceptance, that person is Employee+ and cannot complete a shopper order.
@@ -242,6 +243,7 @@ Paid Guest orders are not opened again in the storefront. Only staff retain them
 - The link expires after 5 minutes.
 - A link may be used once.
 - Requesting a new link invalidates the previous one.
+- If reset-email delivery fails, the request returns an error and rolls back both invalidation of previous links and creation of the new link. This failure response may reveal whether an account exists.
 - Guest has no password to reset.
 
 ---
@@ -443,7 +445,10 @@ There is no manual stock correction in this version.
 There is one homepage configuration with two Manager+-editable areas:
 
 - **Header carousel**: at most eight ordered images, each linked to an internal
-  application route that Manager+ can edit with an explicit **Edit link** control;
+  application route that Manager+ can edit with an explicit **Edit link** control,
+  plus optional overlay kicker, title, and button label;
+- **Empty-carousel hero**: optional kicker, title, button label, and internal
+  link shown only when the carousel has no slides;
 - **Our selections**: at most eight ordered products and an optional
   description of 0–64 characters.
 
@@ -586,7 +591,7 @@ Price sorting uses current TTC price.
 ### 6.5 Pagination
 
 - The catalog is paginated.
-- Each page contains 24 products.
+- Each page contains 27 products.
 - The shopper can move to previous, next, first, last, or a displayed page number.
 - The current search, filters, and sort remain applied while changing page.
 - If catalog changes make the current page invalid, the last valid page is shown.
@@ -802,17 +807,18 @@ Confirmation then performs one indivisible operation:
 6. Record `SALE_RESERVED` movements.
 7. Remove selected lines from the cart.
 8. Leave unselected cart lines unchanged.
+9. Send the simulated `PREORDER` email. If email delivery fails, roll back all database changes above, including replacement of a previous Guest `PREORDER`. If email is disabled, continue without treating `SKIPPED` as a failure.
 
 If any step fails, no order, stock movement, or cart removal is retained.
 
 ### 10.4 After Guest confirmation
 
-Because no email is sent for `PREORDER`:
+A simulated `PREORDER` email is sent with the unpaid-access link (`/preorders/:token`):
 
 - the confirmation page is the pending-`PREORDER` URL;
 - the browser keeps access to that URL on the current device;
-- the Guest can pay or cancel from that page;
-- losing the URL before payment means the Guest cannot recover the `PREORDER`;
+- the Guest can pay or cancel from that page or from the email link;
+- losing the URL before payment: the Guest can recover the `PREORDER` from the email;
 - the order still expires and releases stock after 24 hours.
 
 ### 10.5 Pending PREORDER page
@@ -902,13 +908,13 @@ On success:
 - Nobody may edit its lines, address, email, price, or VAT.
 - Admin cancellation confirmation explains that the order will be permanently erased.
 
-### 12.5 One unpaid PREORDER
+### 12.5 Unpaid PREORDER limits
 
 Customer:
 
-- may have at most one unpaid `PREORDER`;
-- cannot begin another checkout until the pending order is paid or cancelled;
-- receives a route to finish or cancel the pending order.
+- may have at most three unpaid `PREORDER`s;
+- cannot begin another checkout when that limit is reached until one pending order is paid, cancelled, or expired;
+- the refusal includes each pending order id, reference, creation time, and expiry time.
 
 Guest:
 
@@ -1148,7 +1154,7 @@ All follow-up information is on this page.
 ### 14.4 Order-access rules
 
 - Guest Pay and cancel for an unpaid `PREORDER` use the pending page and the
-  unpaid-access token.
+  unpaid-access token (also in the `PREORDER` created email).
 - Order email alone, and order email plus order reference, are never
   sufficient to open any order.
 - After payment, the unpaid-access token does not open paid-order detail.
@@ -1169,7 +1175,7 @@ A Guest email is not an account and does not appear in a global user directory.
 
 | Event | Simulated email |
 | --- | --- |
-| `PREORDER` created | No |
+| `PREORDER` created | Reservation notice with order reference and pending-order URL (Guest unpaid-access link; Customer `/account/orders/:orderId`) |
 | `PREORDER` shopper-cancelled | No |
 | Guest `PREORDER` replaced | No |
 | `PREORDER` expired | No |
@@ -1184,7 +1190,7 @@ Every message shows the human-readable order reference.
 Every parcel-status message includes the secret order-access URL. That URL is
 not a carrier tracking page and cannot be reconstructed from the shopper
 email. Customers may ignore it and open the same order from My orders.
-Simulated send failure does not roll back the business action.
+Failure to send the `PREORDER` creation email rolls back the confirmation as described in §10.3. Failure to send paid-order lifecycle emails does not roll back their business actions.
 
 ---
 
@@ -1261,6 +1267,29 @@ The list:
 
 Movement entries cannot be edited or deleted.
 Product rows and links may open the registry with that product preselected.
+
+### 16.6 Application logs
+
+Manager+ may open `/staff/logs` to inspect an append-only application log.
+Employee does not see the navigation item; opening the URL is refused.
+
+Each row is either:
+
+- **AUDIT** — a successful business mutation recorded in the same transaction as
+  the action (who did what to which resource). Stock quantity changes stay in
+  the movement registry (§16.5) and are not duplicated here. Cart edits, GET
+  requests, checkout preview, and opening the logs screen are not recorded.
+  Failed login is recorded without storing an unknown email.
+- **ERROR** — an unhandled HTTP 5xx or a scheduled preorder-expiry job failure,
+  including a truncated stack trace. Validation and other 4xx responses are not
+  ERROR rows. HTTP access logs are not stored.
+
+Actors are `ACCOUNT`, `GUEST`, or `SYSTEM`. Guest access tokens, session
+cookies, passwords, and mail bodies are never stored.
+
+The list is newest first, paginated at 50 entries, and may be filtered by kind,
+action, resource type, actor email, and date range. Rows cannot be edited or
+deleted. There is no purge.
 
 ---
 
@@ -1514,7 +1543,7 @@ Access denial must not expose private order, account, or staff data.
 16. Hidden products cannot be newly bought, but historical snapshots remain readable.
 17. Sale-order and delivery statuses transition together according to §13.2.
 18. Existing order, delivery, and restock snapshots are never rewritten by catalog edits.
-19. Simulated email failure does not undo a completed business action.
+19. Failure to send a `PREORDER` creation email, staff invitation email, or password-reset email rolls back that operation. Failure to send paid-order lifecycle emails does not undo the business action. Disabled email (`SKIPPED`) does not change the action.
 20. The first Admin is external to this specification; the application never creates another Admin.
 
 ---

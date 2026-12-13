@@ -107,7 +107,7 @@ Write tests on the **same feature branch** as the API. Use **JUnit** with Spring
 | `availability` | Only `IN_STOCK` (quantity > 0). No low-stock / out-of-stock filter values |
 | `priceMin` / `priceMax` | Inclusive euros; `10` = €10.00; invalid range → `400` `VALIDATION` |
 | `sort` | Default `NAME_ASC` on **every** entry including search. Also `NAME_DESC`, `PRICE_ASC`, `PRICE_DESC`. No relevance / newest |
-| `page` | Page size **24** |
+| `page` | Page size **27** |
 
 Filter groups combine with **AND**. Changing any filter is a client concern for resetting page; server still accepts `page`.
 
@@ -126,7 +126,7 @@ Page wrapper + `items` (`ProductSummary[]`) + `facets`. Empty result is `200` wi
 2. Parent `category` slug includes descendant products.
 3. Brand facet ignores the `brand` query; counts must not encode exact stock.
 4. Invalid price range → `400`; empty match → `200` `totalItems: 0`.
-5. Page past last returns the last valid page; page size 24.
+5. Page past last returns the last valid page; page size 27.
 6. Hidden products never appear, even with a staff cookie.
 
 ---

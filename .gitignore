@@ -1,10 +1,12 @@
 .gradle/
 build/
+target/
 bin/
 out/
 .idea/
 *.iml
-.vscode/
+.vscode/*
+!.vscode/settings.json
 .classpath
 .project
 .settings/
@@ -16,3 +18,7 @@ out/
 Thumbs.db
 docker/garage/meta/
 docker/garage/data/
+tools/jcode-indexer/*.jar
+.jindexer/*
+!.jindexer/config.yaml
+.cursor/

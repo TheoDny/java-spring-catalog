@@ -41,7 +41,7 @@ Write tests on the **same feature branch** as the API. Use **JUnit** with Spring
 
 **API:** `GET /api/v1/staff/homepage`
 
-Return `version`, `selectionsDescription`, `carousel[]` (`id`, `sortOrder`, `imageUrl`, `href`), `selections[]` (`productId`, `sortOrder`, `displayable`), `warnings[]` (e.g. hidden/missing selection product).
+Return `version`, `selectionsDescription`, `hero` (`kicker`, `title`, `ctaLabel`, `ctaHref`), `carousel[]` (`id`, `sortOrder`, `imageUrl`, `href`, `kicker`, `title`, `ctaLabel`), `selections[]` (`productId`, `sortOrder`, `displayable`), `warnings[]` (e.g. hidden/missing selection product).
 
 Staff must be warned when a configured entry is no longer displayable (§5.3). Hidden products may **remain stored**.
 
@@ -54,7 +54,7 @@ Staff must be warned when a configured entry is no longer displayable (§5.3). H
 
 ## Sub-feature B — Selections description
 
-**API:** `PATCH /api/v1/staff/homepage` `{ version, selectionsDescription }`
+**API:** `PATCH /api/v1/staff/homepage` `{ version, selectionsDescription, hero? }`
 
 Max 64 characters → else `400`. Stale version → `409` `VERSION_CONFLICT`. Shopper heading is always **Our selections** (not stored).
 
@@ -84,7 +84,7 @@ Max **8** items → `409` `IMAGE_LIMIT`.
 
 ### Tests
 
-1. Invalid href (`http:`, `//`, `/catalog/audio`) → `400`; valid `/catalog?category=audio` persists.
+1. Invalid href (`http:`, `//`, `/catalog/audio`, `/javascript:…`, encoded `//`) → `400`; valid `/catalog?category=audio` persists. Same rules as the SPA `isValidHomepageHref`.
 2. Ninth image → `409` `IMAGE_LIMIT`.
 3. Non JPEG/PNG/WebP → `400`.
 
@@ -94,7 +94,7 @@ Max **8** items → `409` `IMAGE_LIMIT`.
 
 | Method | Path | Rule |
 | --- | --- | --- |
-| `PATCH` | `/staff/homepage/carousel/{itemId}` | `{ href }` same validation |
+| `PATCH` | `/staff/homepage/carousel/{itemId}` | `{ href, kicker, title, ctaLabel }` — `href` same validation; overlay fields optional |
 | `DELETE` | `/staff/homepage/carousel/{itemId}` | Re-pack `sortOrder` 0…n; `204` |
 | `PUT` | `/staff/homepage/carousel/order` | `{ itemIds }` permutation of current ids |
 

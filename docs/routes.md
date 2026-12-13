@@ -3,7 +3,7 @@
 Anticipated contract for the Spring Boot API (`java-spring-catalog`).
 Paths, bodies, and error codes may change during development; behaviour must stay
 aligned with [FUNCTIONAL_SPECIFICATION.md](FUNCTIONAL_SPECIFICATION.md) and
-[`schema.sql`](schema.sql).
+Flyway migrations in `src/main/resources/db/migration/`.
 
 The Vue SPA is the only client. Browser routes such as `/catalog` or `/orders/:token`
 are **not** API paths. Emails contain SPA URLs built from `APP_PUBLIC_BASE_URL`.
@@ -47,14 +47,14 @@ Error JSON is always:
 | IDs             | UUID v7 strings. Path tokens are secrets, never emails or order references.                                                                           |
 | Money           | JSON numbers are **euros** with at most two decimals. `3.49` = €3.49, `349` = €349. Catalog query params use the same unit (`priceMin=10` → €10.00). Stored as `numeric(12, 2)`. |
 | Time            | ISO-8601 timestamps with offset.                                                                                                                      |
-| Auth cookie     | HTTP-only `SESSION_COOKIE_NAME` (default `catalog_session`). No Bearer JWT.                                                                           |
-| CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400`.                                           |
+| Auth cookie     | HTTP-only `SESSION_COOKIE_NAME` (default `catalog_session`). SameSite `SESSION_COOKIE_SAME_SITE` (default `Lax`; `None` requires Secure). No Bearer JWT. |
+| CSRF            | Mutating requests (`POST`/`PATCH`/`PUT`/`DELETE`) must send header `X-Catalog-Request: 1`. Missing → `400` `CSRF`. `CORS_ALLOWED_ORIGINS` must be explicit SPA origins; `*` is ignored because the session cookie uses credentials. |
 | Session extras  | Capture `Accept-Language` and optional `X-Time-Zone` (IANA) on login and later authenticated calls.                                                   |
 | Pagination      | Query `page` (1-based, default `1`). Page size is **fixed per resource**. If `page` is past the last page, return the last valid page (catalog §6.5). |
 | Optimistic lock | Resources with `version` require that integer on writes. Mismatch → `409` `VERSION_CONFLICT`.                                                         |
 | Shopper stock   | Storefront JSON includes `stockQuantity` **only** when exact stock is 0–5. Omit at 6+. Staff APIs always send exact `stockQuantity`.                  |
 | Public media    | `imageUrl` = `{S3_PUBLIC_BASE_URL}/{object_key}` for `PUBLIC` media.                                                                                  |
-| Mail            | Persist `outbound_emails` then follow [dependencies.md](dependencies.md). SMTP failure does not roll back the business action.                        |
+| Mail            | Persist `outbound_emails` (plaintext body) then follow [dependencies.md](dependencies.md). SMTP sends HTML + plaintext. Failure does not roll back the business action. |
 
 ### Auth labels
 
@@ -79,7 +79,7 @@ Wrong or missing session → `401` `UNAUTHENTICATED`. Wrong role → `403` `FORB
 | `200` | Success with a JSON body |
 | `201` | Created; JSON body of the new resource |
 | `204` | Success with **empty** body |
-| `400` | Malformed JSON, missing CSRF header, invalid types |
+| `400` | Malformed JSON, missing CSRF header (`CSRF`), invalid types |
 | `401` | Missing / expired / revoked session, or bad password where noted |
 | `403` | Authenticated but not allowed |
 | `404` | Unknown id, hidden storefront product, expired/unknown token |
@@ -157,8 +157,7 @@ Omit `stockQuantity` when stock ≥ 6.
 
 ### Schema note (carts)
 
-`schema.sql` trigger `carts_require_customer` currently allows carts only for `CUSTOMER`.
-The spec also needs a server cart for Employee+. Change that trigger in a later explained schema edit before implementing staff carts.
+Flyway `V2__carts_staff.sql` allows a server cart for Customer and Employee+.
 
 ---
 
@@ -250,6 +249,7 @@ All paths are relative to `/api/v1`.
 | `POST` | `/staff/orders/{orderId}/mark-delivered` | Employee+ |
 | `POST` | `/staff/orders/{orderId}/cancel` | Employee+ |
 | `POST` | `/staff/preorders/{orderId}/cancel` | Admin |
+| `GET` | `/staff/logs` | Manager+ |
 | `GET` | `/staff/invitations` | Manager+ |
 | `POST` | `/staff/invitations` | Manager+ |
 | `POST` | `/staff/invitations/{invitationId}/resend` | Manager+ |
@@ -378,7 +378,7 @@ None beyond `401`.
 | Auth | Public |
 | Content-Type | `application/json` |
 
-Always succeeds visually. Must not reveal whether the email exists. If an account exists: invalidate previous tokens, persist `PASSWORD_RESET` mail (5 minutes, one use). Guest has no password.
+Unknown addresses and successful delivery return `204` without revealing whether the email exists. If delivery fails for a known account, return `503 EMAIL_DELIVERY_FAILED` and roll back invalidation and creation of reset tokens. This failure response may reveal whether an account exists. Guest has no password.
 
 #### Request body
 
@@ -397,6 +397,8 @@ Empty body (even when the email is unknown).
 | HTTP | Code | When |
 | --- | --- | --- |
 | `400` | `VALIDATION` | Missing/invalid email format |
+| `429` | `RATE_LIMITED` | More than five requests from the same IP in 15 minutes. `details.retryAfterSeconds` |
+| `503` | `EMAIL_DELIVERY_FAILED` | Reset email could not be sent; token changes are rolled back |
 
 ---
 
@@ -777,8 +779,21 @@ None.
 ```json
 {
   "carousel": [
-    { "id": "018f…", "imageUrl": "http://localhost:3902/…", "href": "/catalog?category=audio" }
+    {
+      "id": "018f…",
+      "imageUrl": "http://localhost:3902/…",
+      "href": "/catalog?category=audio",
+      "kicker": "LISTEN IN",
+      "title": "Headphones for long days.",
+      "ctaLabel": "Shop audio"
+    }
   ],
+  "hero": {
+    "kicker": "MADE FOR REAL LIFE",
+    "title": "Useful things, chosen with care.",
+    "ctaLabel": "Shop catalog",
+    "ctaHref": "/catalog"
+  },
   "topLevelCategories": [{ "id": "018f…", "name": "Grocery", "slug": "grocery" }],
   "selections": {
     "description": "Staff picks this week",
@@ -786,6 +801,8 @@ None.
   }
 }
 ```
+
+Empty `hero` kicker/title use SPA fallbacks. Empty `ctaLabel` on hero or slides hides the overlay button.
 
 `products` is an array of ProductSummary.
 
@@ -839,7 +856,7 @@ None typical.
 | Auth | Optional |
 | Content-Type | none |
 
-Page size **24**. Brand facets ignore the `brand` query but keep the other filters. Facets never expose exact stock.
+Page size **27**. Brand facets ignore the `brand` query but keep the other filters. Facets never expose exact stock.
 
 #### Query
 
@@ -1396,7 +1413,7 @@ Staff: `"canConfirm": false, "blockReason": "STAFF_CANNOT_ORDER"`.
 | Auth | Optional |
 | Content-Type | `application/json` |
 
-Indivisible §10.3. No `PREORDER` email. Failure retains no order, movement, or cart removal. Guest `unpaidToken` is returned **once**.
+Indivisible §10.3. Persists `ORDER_PREORDER` mail (Guest unpaid-access link; Customer pending-order URL). If delivery fails, return `503 EMAIL_DELIVERY_FAILED` and roll back the order, stock reservation and movements, cart removal, and any replaced Guest `PREORDER`. If email is disabled, `SKIPPED` does not fail the operation. Guest `unpaidToken` is returned **once** on success.
 
 #### Request body
 
@@ -1422,8 +1439,10 @@ Customer omits `unpaidToken`.
 | `403` | `STAFF_CANNOT_ORDER` | Employee+ |
 | `409` | `EMAIL_IS_CUSTOMER` | Guest email is a Customer (must login) |
 | `409` | `EMAIL_IS_STAFF` | Guest email is Employee+ |
-| `409` | `PREORDER_EXISTS` | Customer already has unpaid `PREORDER`. `details`: `{ "orderId", "reference" }` |
+| `409` | `PREORDER_LIMIT` | Customer already has three unpaid `PREORDER`s. `details`: `{ "limit", "count", "expiresAt", "preorders": [{ "orderId", "reference", "createdAt", "expiresAt" }] }` |
 | `422` | `STOCK_INSUFFICIENT` / `PRODUCT_HIDDEN` | Revalidation failed |
+| `429` | `RATE_LIMITED` | Guest: more than five preorders for the same email in 15 minutes |
+| `503` | `EMAIL_DELIVERY_FAILED` | `ORDER_PREORDER` email could not be sent; the operation is rolled back |
 
 Guest replacement of a previous unpaid `PREORDER` runs only if the new order can be created (§12.5).
 
@@ -1514,7 +1533,7 @@ None.
 }
 ```
 
-`actions` values: `PAY`, `CANCEL_PREORDER`, `CANCEL_PLACED`. `lines` match preview line objects (frozen).
+`actions` values: `PAY`, `CANCEL_PREORDER`, `CANCEL_PLACED`. `lines` match preview line objects (frozen). After pay, `delivery` is `{ "status", "reference", "timeline": [{ "status", "at" }] }` with one entry per delivery status (`PENDING`, `PREPARING`, `IN_TRANSIT`, `DELIVERED`, `CANCELLED`).
 
 #### Errors
 
@@ -1617,7 +1636,7 @@ Same pending-order JSON as customer `PREORDER` detail (no account fields).
 | Auth | Guest unpaid token |
 | Content-Type | none |
 
-After success, the unpaid token must **not** open paid detail (`404` on GET unpaid). Guest follows the emailed access token.
+After success, the unpaid token must **not** open paid detail (`404` on GET unpaid). The JSON includes `accessToken` once so the SPA can open `/orders/{accessToken}`. The `ORDER_PLACED` email uses that same SPA path (`APP_PUBLIC_BASE_URL/orders/{accessToken}`), not the API path `/api/v1/orders/access/{token}`.
 
 #### Request body
 
@@ -1625,7 +1644,7 @@ None.
 
 #### Response `200 OK`
 
-Paid shopper order JSON (`status: "PLACED"`). Do not put `unpaidToken` on this payload.
+Paid shopper order JSON (`status: "PLACED"`, `accessToken` plaintext once). Do not put `unpaidToken` on this payload.
 
 #### Errors
 
@@ -1863,7 +1882,7 @@ Same JSON as `GET /staff/products/{productId}`.
 
 | HTTP | Code | When |
 | --- | --- | --- |
-| `400` | `VALIDATION` | Field rules |
+| `400` | `VALIDATION` | Field rules, missing `version`, or non-integer `version` |
 | `404` | `NOT_FOUND` | Unknown |
 | `409` | `SKU_IMMUTABLE` | SKU included |
 | `409` | `VERSION_CONFLICT` | Stale `version` |
@@ -2522,7 +2541,9 @@ Same JSON as GET supplier (without requiring `products`).
 | Auth | Employee+ |
 | Content-Type | none |
 
-Same tree as public GET, plus edit fields (`description` 0–32).
+Same tree as public GET, plus edit fields (`description` 0–32) and `productCount`
+(assigned catalog products on that node; parents are `0` because products attach
+only to level-3 leaves).
 
 #### Request body
 
@@ -2530,7 +2551,49 @@ None.
 
 #### Response `200 OK`
 
-Same shape as `GET /categories`.
+Same shape as `GET /categories`, with `version` and `productCount` on each node.
+
+```json
+{
+  "items": [
+    {
+      "id": "018f…",
+      "name": "Grocery",
+      "slug": "grocery",
+      "description": "Food & drink",
+      "level": 1,
+      "parentId": null,
+      "version": 0,
+      "productCount": 0,
+      "children": [
+        {
+          "id": "018f…",
+          "name": "Pantry",
+          "slug": "pantry",
+          "description": "",
+          "level": 2,
+          "parentId": "018f…",
+          "version": 0,
+          "productCount": 0,
+          "children": [
+            {
+              "id": "018f…",
+              "name": "Staples",
+              "slug": "staples",
+              "description": "",
+              "level": 3,
+              "parentId": "018f…",
+              "version": 0,
+              "productCount": 18,
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
+```
 
 #### Errors
 
@@ -2656,12 +2719,21 @@ None.
 {
   "version": 2,
   "selectionsDescription": "Staff picks this week",
+  "hero": {
+    "kicker": "MADE FOR REAL LIFE",
+    "title": "Useful things, chosen with care.",
+    "ctaLabel": "Shop catalog",
+    "ctaHref": "/catalog"
+  },
   "carousel": [
     {
       "id": "018f…",
       "sortOrder": 0,
       "imageUrl": "http://localhost:3902/…",
-      "href": "/catalog?category=audio"
+      "href": "/catalog?category=audio",
+      "kicker": "LISTEN IN",
+      "title": "Headphones for long days.",
+      "ctaLabel": "Shop audio"
     }
   ],
   "selections": [
@@ -2689,9 +2761,17 @@ None beyond `401` / `403`.
 ```json
 {
   "version": 2,
-  "selectionsDescription": "Staff picks this week"
+  "selectionsDescription": "Staff picks this week",
+  "hero": {
+    "kicker": "MADE FOR REAL LIFE",
+    "title": "Useful things, chosen with care.",
+    "ctaLabel": "Shop catalog",
+    "ctaHref": "/catalog"
+  }
 }
 ```
+
+`hero` is optional; omitted fields are left unchanged. `hero.ctaHref` uses the same validation as carousel `href`. Empty `ctaHref` stores `/catalog`.
 
 #### Response `200 OK`
 
@@ -2701,7 +2781,7 @@ Same JSON as GET homepage.
 
 | HTTP | Code | When |
 | --- | --- | --- |
-| `400` | `VALIDATION` | Description > 64 |
+| `400` | `VALIDATION` | Description > 64, or hero kicker/title/label too long, or bad `ctaHref` |
 | `409` | `VERSION_CONFLICT` | Stale `version` |
 
 ---
@@ -2717,11 +2797,11 @@ Max 8 items. `href`: root-relative, starts with `/`, no scheme, no `//`, not `/c
 
 #### Request body
 
-Multipart parts `file` and `href`.
+Multipart part `file`. Query or form fields: `href` (required), optional `kicker` (≤40), `title` (≤80), `ctaLabel` (≤32).
 
 #### Response `201 Created`
 
-One carousel item object (`id`, `sortOrder`, `imageUrl`, `href`).
+One carousel item object (`id`, `sortOrder`, `imageUrl`, `href`, `kicker`, `title`, `ctaLabel`).
 
 #### Errors
 
@@ -2739,13 +2819,16 @@ One carousel item object (`id`, `sortOrder`, `imageUrl`, `href`).
 | Auth | Manager+ |
 | Content-Type | `application/json` |
 
-Edit link only.
+Edit link and overlay copy. Null fields are left unchanged.
 
 #### Request body
 
 ```json
 {
-  "href": "/catalog?category=audio"
+  "href": "/catalog?category=audio",
+  "kicker": "LISTEN IN",
+  "title": "Headphones for long days.",
+  "ctaLabel": "Shop audio"
 }
 ```
 
@@ -2757,7 +2840,7 @@ Updated carousel item.
 
 | HTTP | Code | When |
 | --- | --- | --- |
-| `400` | `VALIDATION` | Bad `href` |
+| `400` | `VALIDATION` | Bad `href` or overlay text too long |
 | `404` | `NOT_FOUND` | Unknown item |
 
 ---
@@ -3086,6 +3169,69 @@ Motive is required for confirmation and is **not stored** after hard delete (§1
 
 ## Invitations, roles, VAT
 
+### `GET /api/v1/staff/logs`
+
+| | |
+| --- | --- |
+| Auth | Manager+ |
+| Content-Type | none |
+
+Append-only application log. Page size **50**, newest first. AUDIT rows omit
+`stackTrace`. ERROR rows include `stackTrace` (truncated at 8000 characters).
+Query string is stripped from `httpPath`. No write routes.
+
+#### Query
+
+| Name | Required | Rule |
+| --- | --- | --- |
+| `kind` | no | `AUDIT` \| `ERROR` |
+| `action` | no | Application log action name (`VAT_CREATED`, `LOGIN`, `HTTP_UNHANDLED`, …) |
+| `resourceType` | no | Exact resource type (`PRODUCT`, `ORDER`, `ACCOUNT`, …) |
+| `from` | no | Inclusive date |
+| `to` | no | Inclusive date |
+| `q` | no | Actor email contains (case-insensitive) |
+| `page` | no | 1-based |
+
+#### Request body
+
+None.
+
+#### Response `200 OK`
+
+```json
+{
+  "page": 1,
+  "pageCount": 1,
+  "totalItems": 2,
+  "items": [
+    {
+      "id": "018f…",
+      "createdAt": "2026-12-13T00:00:00Z",
+      "kind": "AUDIT",
+      "actorKind": "ACCOUNT",
+      "actorAccountId": "018f…",
+      "actorEmail": "manager@localhost.com",
+      "action": "VAT_CREATED",
+      "resourceType": "VAT_RATE",
+      "resourceId": "018f…",
+      "summary": "Created VAT rate Reduced.",
+      "httpMethod": null,
+      "httpPath": null,
+      "httpStatus": null,
+      "errorCode": null
+    }
+  ]
+}
+```
+
+#### Errors
+
+| HTTP | Code | When |
+| --- | --- | --- |
+| `400` | `VALIDATION` | Unknown `kind` or `action` |
+
+---
+
 ### `GET /api/v1/staff/invitations`
 
 | | |
@@ -3127,7 +3273,7 @@ None beyond `401` / `403`.
 | Auth | Manager+ |
 | Content-Type | `application/json` |
 
-Only Admin may set `role: "MANAGER"`. Guest-order-only email is allowed. Persist `INVITATION` mail.
+Only Admin may set `role: "MANAGER"`. Guest-order-only email is allowed. On email-delivery failure, return `503 EMAIL_DELIVERY_FAILED` and roll back invitation creation. Email disabled as `SKIPPED` does not fail the operation.
 
 #### Request body
 
@@ -3149,6 +3295,7 @@ Invitation object (same as list item).
 | `403` | `FORBIDDEN` | Manager inviting a Manager |
 | `409` | `EMAIL_TAKEN` | Email belongs to an account |
 | `409` | `PENDING_INVITATION` | One pending invite already exists for that email |
+| `503` | `EMAIL_DELIVERY_FAILED` | Invitation email could not be sent; creation is rolled back |
 
 ---
 
@@ -3159,7 +3306,7 @@ Invitation object (same as list item).
 | Auth | Manager+ |
 | Content-Type | none |
 
-New token; previous link becomes `SUPERSEDED` immediately. `PENDING` only.
+New token; previous link becomes `SUPERSEDED` on success. If email delivery fails, return `503 EMAIL_DELIVERY_FAILED` and roll back the new invitation and superseding change, leaving the previous invitation pending. Email disabled as `SKIPPED` does not fail the operation. `PENDING` only.
 
 #### Request body
 
@@ -3174,6 +3321,7 @@ Updated invitation object.
 | HTTP | Code | When |
 | --- | --- | --- |
 | `409` | `CANCEL_NOT_ALLOWED` | Not `PENDING` |
+| `503` | `EMAIL_DELIVERY_FAILED` | Invitation email could not be sent; the previous invitation remains pending |
 
 ---
 
@@ -3442,6 +3590,7 @@ Empty body.
 | `SKU_TAKEN` | 409 |
 | `SKU_IMMUTABLE` | 409 |
 | `PREORDER_EXISTS` | 409 |
+| `PREORDER_LIMIT` | 409 |
 | `PUBLISH_REQUIREMENTS` | 409 |
 | `VAT_IN_USE` | 409 |
 | `DEFAULT_ADDRESS` | 409 |
@@ -3453,6 +3602,7 @@ Empty body.
 | `OUT_OF_STOCK` | 422 |
 | `PRODUCT_HIDDEN` | 422 |
 | `EXPIRED` | 422 |
+| `RATE_LIMITED` | 429 |
 
 ---
 

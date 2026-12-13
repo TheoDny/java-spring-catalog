@@ -73,7 +73,7 @@ Row fields: primary image, SKU, name, brand, `categoryPath`, exact stock, `publi
 
 1. Employee+. Body: `sku`, `name`, `brand`, `priceTtc` > 0, `vatRateId` **active**, `categoryId` **level 3**, `descriptionHtml`.
 2. SKU: trim; remaining `^[A-Za-z0-9._-]{1,64}$`; uniqueness **case-insensitive** → `409` `SKU_TAKEN`. SKU never accepted on PATCH (`409` `SKU_IMMUTABLE`).
-3. Strip TipTap HTML to `description_plain`; length 1–1000; allowed schema only (p, headings, bold, italic, lists, links). Images/embeds/tables/custom HTML rejected → `400` `VALIDATION`.
+3. Sanitize TipTap HTML on write (`DescriptionHtml`, OWASP policy: p, headings, bold, italic, lists, https links). Persist the sanitized HTML. Strip to `description_plain`; length 1–1000. Empty after sanitize → `400` `VALIDATION`.
 4. Create **hidden**, stock **0**, no images.
 5. Return staff product detail `201`.
 

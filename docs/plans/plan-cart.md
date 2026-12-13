@@ -64,7 +64,7 @@ Shopper `stockQuantity` on hydrated lines follows 0–5 / omit ≥ 6.
 ### Steps
 
 1. Body `{ lines: [{ productId, quantity }] }`. Empty/invalid → `400` `VALIDATION`.
-2. Hydrate current name, brand, `priceTtc`, image, stock, `selectable`.
+2. Hydrate current name, brand, `priceTtc`, `vatPercentage`, image, stock, `selectable` in a read-only transaction (`open-in-view` is off; product images’ media and the VAT rate are lazy).
 3. Drop hidden products (adjustment `REMOVED_HIDDEN`).
 4. Cap over-stock (`CAPPED`). Zero-stock remains with `selectable: false`.
 5. Do **not** persist. Return `lines` + `adjustments`.

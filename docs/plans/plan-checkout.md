@@ -42,7 +42,7 @@ Write tests on the **same feature branch** as the API. Use **JUnit** with Spring
 | Cookie | Preview | Confirm |
 | --- | --- | --- |
 | None (Guest) | `email` + `address` + `lines` | Allowed if email is not an account |
-| Customer | Account email read-only; `addressId` or new `address`; `lines` must be **selected cart lines** | Allowed; at most one unpaid `PREORDER` |
+| Customer | Account email read-only; `addressId` or new `address`; `lines` must be **selected cart lines** | Allowed; at most three unpaid `PREORDER`s |
 | Employee+ | Allowed; `canConfirm: false`, `blockReason: "STAFF_CANNOT_ORDER"` | `403` `STAFF_CANNOT_ORDER` |
 
 Delivery service label is always `Internal simulated delivery`. `deliveryFee` always `0`. Do not label payment as simulated in payloads (§24).
@@ -59,7 +59,7 @@ Delivery service label is always `Internal simulated delivery`. `deliveryFee` al
 1. Require at least one line. Missing address/email/lines → `400` `VALIDATION`.
 2. Revalidate products: exist, published, positive qty, qty ≤ unreserved stock. Invalid → `422` `STOCK_INSUFFICIENT` with `details.adjustments`; confirm stays blocked.
 3. Compute **current** TTC/HT/VAT (not frozen yet). Rounding at **line** level; totals = sum of displayed lines (§11).
-4. Guest: echo editable email + address. Customer: email from account; resolve `addressId` or accept new address object (`country` must be `FR`).
+4. Guest: echo editable email + address. Email must be a single RFC-like address (`Emails.isValid`). Customer: email from account; resolve `addressId` or accept new address object (`country` must be `FR`).
 5. Staff: still return line money so the page can render; `canConfirm: false`.
 6. **Do not** create an order, decrement stock, or remove cart lines.
 
@@ -102,7 +102,7 @@ If **any** step fails, retain **no** order, stock movement, or cart removal.
 
 1. **Eligibility**
    - Employee+ → `403` `STAFF_CANNOT_ORDER`.
-   - Customer already has unpaid `PREORDER` → `409` `PREORDER_EXISTS` with `details: { orderId, reference }` (SPA routes to pending order).
+   - Customer already has three unpaid `PREORDER`s → `409` `PREORDER_LIMIT` with `details: { limit, count, expiresAt, preorders }` (SPA shows expiry).
    - Guest email checks (Sub-feature B).
    - Guest with an existing unpaid `PREORDER` for that email: **replacement** only if the **new** order can be created (Sub-feature D).
 2. Revalidate selected lines (publication, qty, unreserved stock). Failure → `422` `STOCK_INSUFFICIENT` / `PRODUCT_HIDDEN`.
@@ -111,14 +111,14 @@ If **any** step fails, retain **no** order, stock movement, or cart removal.
 5. Decrement exact stock; refuse if it would go negative (row lock products).
 6. Insert `SALE_RESERVED` stock movements (immutable, §3.9, §22.13).
 7. Remove **selected** lines from Customer/staff cart; leave unselected lines. Guest has no server cart.
-8. Commit. No `PREORDER` email (§15).
+8. Commit. Persist `ORDER_PREORDER` mail (§15): Guest unpaid-access URL (`/preorders/{token}`); Customer `/account/orders/{id}`. SMTP failure does not roll back.
 
 Customer response omits `unpaidToken`. Guest `201` includes pending-order JSON + `unpaidToken`.
 
 ### Tests
 
 1. Employee+ confirm → `403` `STAFF_CANNOT_ORDER`.
-2. Customer with existing unpaid PREORDER → `409` `PREORDER_EXISTS` with `orderId` and `reference`.
+2. Customer with three unpaid PREORDERs → `409` `PREORDER_LIMIT` with `expiresAt` and `preorders`.
 3. Failure of any step leaves no order, no movement, no cart removal (rollback).
 4. Success: stock decremented, `SALE_RESERVED` movements, selected cart lines removed; Guest `unpaidToken` once; Customer omits it.
 5. Concurrent last-unit: first wins; second `422`; stock never negative.

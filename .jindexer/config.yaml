@@ -1,0 +1,42 @@
+# JCodeIndexer (java-code-indexer) project config.
+# CLI --project-root and Cursor MCP args override project_root if set.
+data_dir: .jindexer
+indexing_threads: 4
+max_file_size_kb: 512
+extract_javadoc: true
+follow_symlinks: false
+db_name: index.db
+log_level: INFO
+verbose: false
+watch_enabled: true
+watch_mode: event
+watch_debounce_ms: 500
+auto_discover: false
+include_patterns:
+  - "**/*.java"
+  - "**/*.yml"
+  - "**/*.yaml"
+  - "**/*.properties"
+  - "**/*.env"
+  - "**/.env.example"
+  - "**/build.gradle.kts"
+  - "**/settings.gradle.kts"
+  - "**/gradle.properties"
+exclude_patterns:
+  - "**/target/**"
+  - "**/build/**"
+  - "**/.gradle/**"
+  - "**/.git/**"
+  - "**/.jindexer/**"
+  - "**/bin/**"
+  - "**/out/**"
+  - "**/*.sh"
+  - "docker/**"
+watch_exclude:
+  - "**/target/**"
+  - "**/build/**"
+  - "**/.gradle/**"
+  - "**/.git/**"
+  - "**/.jindexer/**"
+  - "**/bin/**"
+  - "**/out/**"

@@ -1,0 +1,10 @@
+Your order was cancelled
+
+Order [(${reference})] was cancelled.
+
+[(${motive})]
+
+[(${ctaLabel})]:
+[(${ctaUrl})]
+
+[(${footer})]

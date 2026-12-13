@@ -1,0 +1,8 @@
+Your order is on the way
+
+Order [(${reference})] has been handed to the carrier (simulated).
+
+[(${ctaLabel})]:
+[(${ctaUrl})]
+
+[(${footer})]
